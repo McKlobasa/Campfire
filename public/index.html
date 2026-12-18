@@ -721,6 +721,8 @@ function musicianRole(P, t, cx, T) {
     const gt = P.inst;
     const an = gt.userData.anchors;
     P.g.worldToLocal(gt.localToWorld(_a1.set(an.strum[0], mus.pos * 0.065 * play, an.strum[1]))); T.hand.r.copy(_a1);
+    // the elbow rests on the guitar: solve the arm once for the centre of the strum, then only the forearm swings
+    P.strumRest = P.g.worldToLocal(gt.localToWorld((P.strumRest || new THREE.Vector3()).set(an.strum[0], 0, an.strum[1])));
     if (t > P.st.nextChord) { P.st.chord = [0, 0.05, -0.04, 0.09][Math.floor(Math.random() * 4)]; P.st.nextChord = t + rnd(1.5, 4); }
     P.g.worldToLocal(gt.localToWorld(_a2.set(an.neck[0] + P.st.chord * play, an.neck[1], an.neck[2]))); T.hand.l.copy(_a2);
     const po = gt.userData.poles; T.pole.r.fromArray(po ? po.r : [-1, -0.4, -0.4]); T.pole.l.fromArray(po ? po.l : [0.6, -1, -0.2]);
@@ -979,7 +981,7 @@ const VARIANTS = {
     tint: { hat: [0xb59a74, 0.95], vest: [0x2a2826, 0.7], pants: [0x7a6b58, 0.6] } }
 };
 const _qI = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _qh = new THREE.Quaternion(), _qx = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _qz = new THREE.Quaternion();
-const _mv = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3());
+const _mv = [0, 1, 2, 3, 4, 5, 6].map(() => new THREE.Vector3());
 const AX_X = new THREE.Vector3(1, 0, 0), _e3 = new THREE.Vector3(), _f3 = new THREE.Vector3();
 function attachModel(P, V) {
   const root = SkeletonUtils.clone(COWBOY.scene);
@@ -1071,7 +1073,12 @@ function driveModel(P, c, T) {
     const sh = _mv[4].setFromMatrixPosition(arm.matrixWorld).applyMatrix4(Mo.gInv);
     const pole = _mv[5].copy(T.pole[k]).applyQuaternion(tq);
     const e = _e3, f = _f3;
-    ikDirs(sh, P.arm[k].cur, Mo.armA, Mo.armB, pole, e, f);
+    if (k === 'r' && P.strumRest) {
+      // strumming: keep the elbow where the rest pose puts it and aim the forearm at the moving hand
+      ikDirs(sh, P.strumRest, Mo.armA, Mo.armB, pole, e, f);
+      const elbow = _mv[6].copy(sh).addScaledVector(e, Mo.armA);
+      f.copy(P.arm[k].cur).sub(elbow); if (f.lengthSq() > 1e-8) f.normalize();
+    } else ikDirs(sh, P.arm[k].cur, Mo.armA, Mo.armB, pole, e, f);
     chainTwo(Mo, S + 'Arm', S + 'ForeArm', S + 'Hand', S + 'Shoulder', tq, P.handAdj?.[k], e, f);
   }
   // legs (hips don't rotate, so rest positions shifted by the hip move are exact)
