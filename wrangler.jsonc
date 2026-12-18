@@ -1,0 +1,7 @@
+{
+  // Static site served by Cloudflare Workers (static assets only, no server code)
+  "name": "campfire",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "workers_dev": true
+}

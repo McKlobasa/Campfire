@@ -1,0 +1,15 @@
+{
+  "name": "campfire",
+  "private": true,
+  "type": "module",
+  "description": "A cozy 3D campfire for a second monitor: spatial music from the guitarist, ambient night sounds, low-maintenance fire tending.",
+  "scripts": {
+    "build": "node src/build.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.0.0",
+    "@gltf-transform/extensions": "^4.0.0",
+    "@gltf-transform/functions": "^4.0.0",
+    "sharp": "^0.33.0"
+  }
+}

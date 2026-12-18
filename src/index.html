@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campfire</title>
+<meta name="claude:search" content="A 3D campfire scene to leave running as ambience on a second monitor. You sit by a fire while a musician plays, and his music comes from his direction in the scene. Tend the fire, gather wood and brew coffee or tea, or let a friend handle it all on autopilot. An old-timer beside you makes campfire small talk and reads aloud any text you paste in, using a natural neural voice that runs on your own computer. Switch between a cowboy high-desert camp and a snowy winter forest camp under the northern lights; a cozy idle game and ambient sound generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&family=Rye&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#e8903f;--glass:rgba(16,12,9,.66);--ink:#f4eadc;--mute:#bcae9b;--line:rgba(255,255,255,.13)}
+body[data-camp=arctic]{--acc:#86d8ea;--glass:rgba(7,14,24,.62);--ink:#e9f3f9;--mute:#a0b6c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow:hidden}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+kbd{font:500 11px Rubik,sans-serif;opacity:.55;margin-left:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-camp="cowboy">
+<canvas id="c"></canvas>
+
+<style>
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 70%,rgba(0,0,0,.15),rgba(0,0,0,.7));z-index:5;padding:16px}
+#start .card{max-width:460px;width:100%;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:26px}
+#start h1{font:400 44px/1.05 Rye,serif;margin:0 0 10px;color:var(--acc)}
+body[data-camp=arctic] #start h1{font:600 44px/1.05 Rubik,sans-serif;letter-spacing:-.5px}
+#start p{margin:0 0 16px;color:var(--mute)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.camp{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;font-weight:600}
+.camp small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:2px}
+.camp.on{border-color:var(--acc);background:rgba(255,255,255,.1)}
+#go{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#1a120a;font-weight:600;font-size:17px}
+#start .fine{font-size:13px;margin:12px 0 0}
+</style>
+<div id="start">
+  <div class="card">
+    <h1>Campfire</h1>
+    <p>Pull up a log. The music comes from the player across the fire; the rest is crackle, wind and whatever's out there in the dark.</p>
+    <div class="pick">
+      <button class="camp" data-camp="cowboy">High desert<small>Mesquite, coyotes, coffee</small></button>
+      <button class="camp" data-camp="arctic">Winter forest<small>Spruce, aurora, tea</small></button>
+    </div>
+    <button id="go">Sit down</button>
+    <p class="fine">Best with headphones. Everything runs on autopilot until you take over.</p>
+  </div>
+</div>
+
+<style>
+#ui{transition:opacity .8s}
+#ui.idle{opacity:0}
+#ui.idle *{pointer-events:none}
+#hud{position:fixed;left:16px;bottom:16px;width:290px;max-width:calc(100vw - 32px);background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:3}
+#hud section{padding:8px 0;border-bottom:1px solid var(--line)}
+#hud section:first-child{padding-top:2px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.row span{color:var(--mute);font-size:13px;text-align:right}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin:6px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:50%;background:var(--acc);border-radius:3px;transition:width .6s}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button,.seg button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:13px;min-height:34px}
+.btns button:hover:not(:disabled),.seg button:hover{border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tg{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:8px;cursor:pointer}
+.tg input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+#stats{margin:8px 0 0;font-size:12px;color:var(--mute)}
+#top{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:3}
+#top button{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;min-height:38px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;opacity:0;transition:opacity .6s;pointer-events:none;z-index:4;max-width:min(420px,calc(100vw - 340px))}
+#toast.on{opacity:1}
+#sub{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);width:max-content;max-width:min(680px,calc(100vw - 360px));text-align:center;font-size:18px;line-height:1.4;padding:8px 16px;border-radius:12px;background:rgba(0,0,0,.5);color:#fff;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
+#sub.on{opacity:1}
+#sub b{display:block;font-size:12px;font-weight:500;color:var(--acc)}
+@media(max-width:760px){#sub{left:16px;right:16px;transform:none;width:auto;max-width:none;bottom:auto;top:110px}}
+@media(max-width:760px){#toast{left:16px;transform:none;bottom:auto;top:64px;max-width:calc(100vw - 32px)}}
+</style>
+<div id="ui">
+  <div id="hud">
+    <section>
+      <div class="row"><b>Fire</b><span id="fireLbl">Steady</span></div>
+      <div class="bar"><i id="fireBar"></i></div>
+      <div class="btns"><button id="bLog">Add log<kbd>L</kbd></button><button id="bKin">Kindling<kbd>K</kbd></button></div>
+      <label class="tg"><input type="checkbox" id="aFire"> Friend tends the fire</label>
+    </section>
+    <section>
+      <div class="row"><b>Woodpile</b><span id="woodLbl"></span></div>
+      <div class="btns"><button id="bGather">Gather wood<kbd>G</kbd></button></div>
+      <label class="tg"><input type="checkbox" id="aWood"> Restock slowly by itself</label>
+    </section>
+    <section>
+      <div class="row"><b id="potName">Coffee pot</b><span id="potLbl"></span></div>
+      <div class="btns"><button id="bPot">Brew coffee<kbd>P</kbd></button></div>
+      <label class="tg"><input type="checkbox" id="aPot"> Friend minds the pot</label>
+    </section>
+    <section style="border:0;padding-bottom:0">
+      <div class="row"><b id="talkName">Old-timer</b><span id="talkLbl"></span></div>
+      <div class="btns"><button id="bChat">Chat<kbd>T</kbd></button><button id="bHush">Hush</button></div>
+    </section>
+    <p id="stats"></p>
+  </div>
+  <div id="top">
+    <button id="bPanel" aria-expanded="false">Music &amp; settings</button>
+    <button id="bHide" title="Hide controls (H)">Hide</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<div id="sub" aria-live="polite"></div>
+
+<style>
+#panel{position:fixed;top:62px;right:14px;width:330px;max-width:calc(100vw - 28px);max-height:calc(100vh - 80px);overflow:auto;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px;z-index:4}
+#panel h3{margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--mute)}
+#panel h3:first-child{margin-top:0}
+#panel p{margin:6px 0 0;font-size:13px;color:var(--mute)}
+#mStatus{color:var(--ink)!important}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button.on{border-color:var(--acc);background:rgba(255,255,255,.16)}
+#devSel{width:100%;margin-top:8px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;font-size:13px}
+.mx{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;align-items:center;font-size:13px}
+.mx input{width:100%;accent-color:var(--acc)}
+#voiceSel,#kVoiceSel{width:100%;margin-top:8px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;font-size:13px}
+#sayText{width:100%;margin-top:10px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:16px;resize:vertical}
+</style>
+<div id="panel" hidden>
+  <h3>Music</h3>
+  <div class="seg" id="mSeg">
+    <button data-m="tab">Share a tab</button>
+    <button data-m="device">Audio input</button>
+    <button data-m="demo">Demo guitar</button>
+    <button data-m="off">Off</button>
+  </div>
+  <select id="devSel" hidden aria-label="Audio input device"></select>
+  <p id="mStatus"></p>
+  <p><b>Share a tab:</b> open Spotify's web player in another Chrome tab, pick it here and keep "Also share tab audio" on. <b>Audio input:</b> set Spotify's output to a virtual cable (VB-Cable, BlackHole) and pick the cable here.</p>
+
+  <h3>Chatter</h3>
+  <div class="seg" id="chatSeg">
+    <button data-chat="off">Quiet</button>
+    <button data-chat="sometimes">Now and then</button>
+    <button data-chat="often">Chatty</button>
+  </div>
+  <div class="seg" id="engSeg" style="margin-top:6px">
+    <button data-eng="kokoro">Natural voice</button>
+    <button data-eng="browser">Browser voice</button>
+  </div>
+  <select id="kVoiceSel" aria-label="Natural voice"></select>
+  <select id="voiceSel" aria-label="Browser voice"></select>
+  <p id="kStatus"></p>
+  <label class="tg" id="kGpuRow"><input type="checkbox" id="kGpu"> Use the graphics card (faster, bigger one-time download)</label>
+  <div class="mx" style="margin-top:8px">
+    <label for="vDepth">Depth</label><input type="range" id="vDepth" min="0.78" max="1" step="0.01">
+    <label for="vRate">Pace</label><input type="range" id="vRate" min="0.6" max="1.3" step="0.02">
+  </div>
+  <label class="tg"><input type="checkbox" id="chDrawl"> Add a drawl to pasted text</label>
+  <label class="tg"><input type="checkbox" id="chCaps"> Show captions</label>
+  <textarea id="sayText" rows="4" placeholder="Paste anything here and he'll read it to you."></textarea>
+  <div class="btns" style="margin-top:6px"><button id="bSay">Tell it</button><button id="bTest">Small talk</button><button id="bHush2">Hush</button></div>
+  <p id="sayStatus"></p>
+
+  <h3>Mixer</h3>
+  <div class="mx" id="mixer"></div>
+
+  <h3>Seat</h3>
+  <div class="seg" id="seatSeg"></div>
+
+  <h3>Camp</h3>
+  <div class="seg" id="campSeg">
+    <button data-camp="cowboy">High desert</button>
+    <button data-camp="arctic">Winter forest</button>
+  </div>
+
+  <h3>Sky</h3>
+  <div class="seg" id="skySeg">
+    <button data-sky="clock">Follow the clock</button>
+    <button data-sky="dusk">Dusk</button>
+    <button data-sky="night">Night</button>
+  </div>
+
+  <h3>Performance</h3>
+  <div class="seg" id="fpsSeg">
+    <button data-fps="15">15 fps</button>
+    <button data-fps="30">30 fps</button>
+    <button data-fps="60">60 fps</button>
+  </div>
+  <div class="seg" id="qSeg" style="margin-top:6px">
+    <button data-q="low">Light</button>
+    <button data-q="high">Sharp</button>
+  </div>
+  <p>Cowboys: <a href="https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9" style="color:inherit">Western Cowboy (Rigged)</a> by <a href="https://sketchfab.com/stevedaman" style="color:inherit">human being</a>, <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured and reshaped per character. Guitar: <a href="https://sketchfab.com/3d-models/national-duolian-resonator-guitar-538ae81375ad4c32a8346633c67675fb" style="color:inherit">National Duolian resonator guitar</a> by <a href="https://sketchfab.com/AndreuMartiBas" style="color:inherit">AndreuMartiBas</a>, CC BY 4.0. Trees: <a href="https://sketchfab.com/3d-models/low-poly-winter-tree-pack-824b124215fe4e459b895c9a5ff6f5a5" style="color:inherit">Low Poly Winter Tree Pack</a> by <a href="https://sketchfab.com/99.Miles" style="color:inherit">99.Miles</a>. Rocks: <a href="https://sketchfab.com/norgeotloic" style="color:inherit">Lowpoly Rocks - 1</a> by Loïc Norgeot. Logs: <a href="https://sketchfab.com/oneironauticus" style="color:inherit">Wooden Logs - Asset Pack</a> by Samuel Francis Johnson (Oneironauticus). Kettle: <a href="https://sketchfab.com/bloooob" style="color:inherit">Kettle</a> by bloooob. All CC BY 4.0.</p>
+  <p>Drag to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, 1–3 seats, H hide.</p>
+</div>
+
+<script id="cowboyGlb" type="application/octet-stream">__COWBOY_GLB__</script>
+<script id="guitarGlb" type="application/octet-stream">__GUITAR_GLB__</script>
+<script id="treesGlb" type="application/octet-stream">__TREES_GLB__</script>
+<script id="rocksGlb" type="application/octet-stream">__ROCKS_GLB__</script>
+<script id="logsGlb" type="application/octet-stream">__LOGS_GLB__</script>
+<script id="kettleGlb" type="application/octet-stream">__KETTLE_GLB__</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const KEY = 'campfire.state.v1';
+const WOOD_MAX = 10, FLOOR = 0.05, BURN = 1 / 1134;
+
+/* ---------------- state ---------------- */
+const DEF = {
+  camp: 'cowboy', fuel: 0.85, flare: 0, wood: 6, gather: 0, autoFireT: 0, woodT: 0,
+  kettle: { s: 'idle', heat: 0, t: 0, idle: 300 },
+  auto: { fire: true, wood: true, pot: true },
+  cups: 0, burned: 0, musicMode: 'demo',
+  chat: { freq: 'sometimes', engine: 'kokoro', kvoice: 'am_michael', gpu: true, voice: '', depth: 0.92, rate: 0.92, captions: true, drawl: false },
+  sky: 'clock', fps: 30, quality: 'low', seat: 0,
+  mix: { master: 0.8, music: 0.85, fire: 0.75, nature: 0.6, critters: 0.55, voice: 0.9, spatial: 0.85 },
+  savedAt: Date.now()
+};
+function merge(a, b) {
+  for (const k in b) {
+    if (!(k in a)) continue;
+    if (b[k] && typeof b[k] === 'object' && a[k] && typeof a[k] === 'object') merge(a[k], b[k]);
+    else a[k] = b[k];
+  }
+  return a;
+}
+function loadState() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const h = window.claude?.hot?.data;
+  if (h && h.savedAt && (!s || h.savedAt > s.savedAt)) s = h;
+  return merge(structuredClone(DEF), s || {});
+}
+const state = loadState();
+function save() {
+  state.savedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+window.claude?.hot?.snapshot?.(() => state);
+
+const THEMES = {
+  cowboy: {
+    logs: 'mesquite logs', gather: 'Chop mesquite', pot: 'Coffee pot', brew: 'Brew coffee', drink: 'coffee',
+    readyLbl: 'Ready, it\u2019s perking', talker: 'Old-timer', stones: 0x6b5442, woodC: 0x6a4428, wind: 0.035,
+    night: { top: 0x03050d, hor: 0x161d36 }, dusk: { top: 0x1b2152, hor: 0xd2784a }, day: { top: 0x3f80cf, hor: 0xcfe0ee }
+  },
+  arctic: {
+    logs: 'split logs', gather: 'Split firewood', pot: 'Kettle', brew: 'Boil tea', drink: 'tea',
+    readyLbl: 'Ready, it\u2019s whistling', talker: 'Old-timer', stones: 0x3d4249, woodC: 0x6b4a30, wind: 0.11,
+    night: { top: 0x020710, hor: 0x0d1d31 }, dusk: { top: 0x1c2b57, hor: 0xcf8fa6 }, day: { top: 0x5e8fc6, hor: 0xe7eff6 }
+  }
+};
+const T = () => THEMES[state.camp];
+
+/* ---------------- renderer & scene ---------------- */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x161d36, 0.011);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 1200);
+scene.add(camera);
+
+const matCache = new Map();
+function M(c, o = {}) {
+  const k = c + JSON.stringify(o);
+  if (!o.noCache && matCache.has(k)) return matCache.get(k);
+  const { noCache, ...rest } = o;
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, flatShading: true, ...rest });
+  if (!noCache) matCache.set(k, m);
+  return m;
+}
+const box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'number' ? M(c) : c);
+function radialTex(stops) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  stops.forEach(([o, c]) => gr.addColorStop(o, c));
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const glowTex = radialTex([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.45)'], [1, 'rgba(255,255,255,0)']]);
+
+/* sky */
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() } },
+  vertexShader: `varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uTop,uHor; varying vec3 vP;
+    void main(){ float y=vP.y; vec3 c=mix(uHor,uTop,pow(clamp(y,0.0,1.0),0.5)); if(y<0.0) c=uHor*0.7; gl_FragColor=vec4(c,1.0);
+    #include <colorspace_fragment>
+    }`
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), skyMat);
+scene.add(sky);
+
+function starLayer(n, size) {
+  const p = [];
+  for (let i = 0; i < n; i++) {
+    const th = Math.random() * Math.PI * 2, y = rnd(0.04, 0.99), r = Math.sqrt(1 - y * y);
+    p.push(Math.cos(th) * r * 440, y * 440, Math.sin(th) * r * 440);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ size, sizeAttenuation: false, transparent: true, depthWrite: false, fog: false, color: 0xffffff });
+  const s = new THREE.Points(g, m); scene.add(s); return s;
+}
+const stars = [starLayer(1400, 1.3), starLayer(220, 2.4)];
+const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 20, 12), new THREE.MeshBasicMaterial({ color: 0xf3efe2, fog: false, transparent: true }));
+moon.position.set(-150, 170, -300); scene.add(moon);
+
+/* lights */
+// cold moonlight from above against warm firelight: the contrast does most of the work
+const hemi = new THREE.HemisphereLight(0x5a6a9a, 0x14121a, 0.25); scene.add(hemi);
+const moonL = new THREE.DirectionalLight(0x8fa3d9, 0.35); moonL.position.set(-60, 120, -140); scene.add(moonL);
+const sunL = new THREE.DirectionalLight(0xfff0d8, 0); sunL.position.set(90, 110, 70); scene.add(sunL);
+// core flicker (casts the shadows) + a lower, wider red fill that bounces off logs and stones
+const fireLight = new THREE.PointLight(0xff7b29, 6, 0, 1.8); fireLight.position.set(0, 0.75, 0); scene.add(fireLight);
+fireLight.castShadow = true; fireLight.shadow.camera.near = 0.12; fireLight.shadow.camera.far = 22;
+fireLight.shadow.bias = -0.002; fireLight.shadow.normalBias = 0.025; fireLight.shadow.radius = 3;
+const fillLight = new THREE.PointLight(0xff3d00, 1.5, 0, 1.2); fillLight.position.set(0, 0.25, 0); scene.add(fillLight);
+
+/* ---------------- fire ----------------
+   Flames: three clusters of crossed planes running a scrolling-noise shader (HDR colours, so bloom catches only the hottest parts).
+   Embers spiral up and cool from yellow to red; smoke is a few faint billboards lit by the moon; the coal bed glows in shifting pockets. */
+const fireGroup = new THREE.Group(); scene.add(fireGroup);
+function seedGeo(n, radius) {
+  const pos = new Float32Array(n * 3), seed = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * radius;
+    pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 2] = Math.sin(a) * r; seed[i] = Math.random();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  return g;
+}
+const NOISE_GLSL = `
+vec3 nz_m3(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec2 nz_m2(vec2 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec3 nz_p(vec3 x){return nz_m3(((x*34.0)+1.0)*x);}
+float nz_snoise(vec2 v){const vec4 C=vec4(0.211324865405187,0.366025403784439,-0.577350269189626,0.024390243902439);
+ vec2 i=floor(v+dot(v,C.yy)); vec2 x0=v-i+dot(i,C.xx); vec2 i1=(x0.x>x0.y)?vec2(1.0,0.0):vec2(0.0,1.0);
+ vec4 x12=x0.xyxy+C.xxzz; x12.xy-=i1; i=nz_m2(i);
+ vec3 p=nz_p(nz_p(i.y+vec3(0.0,i1.y,1.0))+i.x+vec3(0.0,i1.x,1.0));
+ vec3 m=max(0.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.0); m=m*m; m=m*m;
+ vec3 x=2.0*fract(p*C.www)-1.0; vec3 h=abs(x)-0.5; vec3 ox=floor(x+0.5); vec3 a0=x-ox;
+ m*=1.79284291400159-0.85373472095314*(a0*a0+h*h);
+ vec3 g; g.x=a0.x*x0.x+h.x*x0.y; g.yz=a0.yz*x12.xz+h.yz*x12.yw; return 130.0*dot(m,g);}
+float nz_fbm(vec2 p){float f=0.0,a=0.5; for(int i=0;i<4;i++){f+=a*nz_snoise(p); p*=2.03; a*=0.5;} return f;}
+`;
+const fireU = { uTime: { value: 0 }, uI: { value: 1 }, uScale: { value: 500 } };
+const flameMats = [];
+function flameCluster(seed, scale, bright) {
+  const g = new THREE.Group();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: fireU.uTime, uI: fireU.uI, uSeed: { value: seed }, uBright: { value: bright } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: `uniform float uTime,uI,uSeed; varying vec2 vUv;` + NOISE_GLSL + `
+      void main(){ vUv=uv; vec3 p=position; float h=uv.y;
+        p.x*=mix(1.0,0.3,h)*(0.42+0.22*min(uI,1.2));
+        p.x+=nz_snoise(vec2(h*1.5-uTime*1.2,uSeed))*0.1*h*h;
+        p.z+=nz_snoise(vec2(h*1.3-uTime,uSeed+7.0))*0.07*h*h;
+        p.y*=(0.22+0.95*uI)*(1.0+0.12*nz_snoise(vec2(uTime*2.0,uSeed+3.0)));
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
+    fragmentShader: `uniform float uTime,uI,uSeed,uBright; varying vec2 vUv;` + NOISE_GLSL + `
+      void main(){ float y=vUv.y, x=vUv.x-0.5;
+        float n=nz_fbm(vec2(vUv.x*2.5+uSeed,y*2.0-uTime*1.6));
+        float n2=nz_snoise(vec2(vUv.x*6.0-uSeed,y*5.0-uTime*3.2));
+        float body=1.0-smoothstep(0.0,0.5,abs(x)*(1.0+y*1.3));
+        float f=body*(1.15-y)+n*0.45+n2*0.12-y*0.25;
+        f*=smoothstep(0.0,0.08,y);
+        float a=smoothstep(0.18,0.5,f);
+        vec3 col=mix(vec3(0.9,0.12,0.02),vec3(3.0,1.0,0.18),smoothstep(0.25,0.55,f));
+        col=mix(col,vec3(4.5,3.4,1.6),smoothstep(0.62,0.95,f));
+        gl_FragColor=vec4(col,a*uBright*clamp(uI*1.2,0.15,1.2)); }`
+  });
+  flameMats.push(mat);
+  const geo = new THREE.PlaneGeometry(1, 1, 6, 14); geo.translate(0, 0.5, 0);
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(geo, mat); m.rotation.y = i / 3 * Math.PI + seed; m.userData.noShadow = true; m.frustumCulled = false; g.add(m); }
+  g.scale.setScalar(scale);
+  return g;
+}
+for (const [x, z, sd, sc, br] of [[0, 0, 0.0, 1.0, 0.9], [0.12, 0.07, 3.7, 0.72, 0.75], [-0.1, -0.08, 8.1, 0.8, 0.75]]) {
+  const c = flameCluster(sd, sc, br); c.position.set(x, 0.06, z); fireGroup.add(c);
+}
+const sparkMat = new THREE.ShaderMaterial({
+  uniforms: fireU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  vertexShader: `uniform float uTime,uI,uScale; attribute float aSeed; varying float vA; varying float vL;
+    float h(float n){return fract(sin(n)*43758.5453);}
+    void main(){
+      float sp=0.22+h(aSeed*11.0)*0.3; float cyc=uTime*sp+aSeed*10.0; float life=fract(cyc); float id=floor(cyc);
+      float on=step(1.0-(0.06+min(uI,1.3)*0.34),h(id*1.7+aSeed*31.0));
+      float ht=(1.2+h(aSeed*5.0)*2.4)*(0.45+uI*0.65);
+      float ang=uTime*(1.5+h(aSeed*3.0)*2.0)+aSeed*40.0+life*7.0, r=0.04+life*(0.15+0.3*h(id+aSeed));
+      vec3 p=vec3(cos(ang)*r+(h(id*2.0+aSeed)-0.5)*life*0.6+life*life*0.3, 0.25+life*ht, sin(ang)*r+(h(id*3.0+aSeed)-0.5)*life*0.6);
+      vA=on*(1.0-life)*(0.7+0.3*sin(uTime*18.0+aSeed*50.0)); vL=life;
+      vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=max(1.5,0.026*uScale/-mv.z); gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `varying float vA; varying float vL; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard;
+      vec3 c=mix(vec3(4.0,2.6,0.8),vec3(1.1,0.14,0.02),smoothstep(0.0,0.75,vL)); gl_FragColor=vec4(c,vA*smoothstep(0.5,0.15,d)); }`
+});
+const sparks = new THREE.Points(seedGeo(90, 0.25), sparkMat); sparks.frustumCulled = false; fireGroup.add(sparks);
+const smokeU = { uTime: fireU.uTime, uI: fireU.uI, uScale: fireU.uScale, uCol: { value: new THREE.Color(0.06, 0.07, 0.095) } };
+const smoke = new THREE.Points(seedGeo(34, 0.12), new THREE.ShaderMaterial({
+  uniforms: smokeU, transparent: true, depthWrite: false, fog: false,
+  vertexShader: `uniform float uTime,uScale; attribute float aSeed; varying float vL; varying float vS;
+    void main(){ float life=fract(uTime*0.045+aSeed); vL=life; vS=aSeed; vec3 p=position;
+      p.y=0.75+life*5.0; p.x+=sin(life*3.0+aSeed*10.0)*0.35*life+life*life*1.2; p.z+=cos(life*2.5+aSeed*7.0)*0.35*life;
+      vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=(0.35+life*2.4)*uScale/-mv.z; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uTime,uI; uniform vec3 uCol; varying float vL; varying float vS;` + NOISE_GLSL + `
+    void main(){ vec2 pc=gl_PointCoord-0.5; float d=length(pc);
+      float n=0.55+0.45*nz_snoise(pc*3.5+vec2(vS*20.0,uTime*0.1));
+      float a=smoothstep(0.5,0.05,d)*n*smoothstep(0.0,0.18,vL)*(1.0-vL)*0.13*(0.35+0.65*min(uI,1.0));
+      vec3 c=mix(vec3(0.55,0.22,0.08)*min(uI,1.0),uCol,smoothstep(0.0,0.3,vL));
+      gl_FragColor=vec4(c,a); }`
+}));
+smoke.frustumCulled = false; fireGroup.add(smoke);
+
+const fireLogs = [];
+const charM = new THREE.MeshStandardMaterial({ color: 0x24170e, emissive: 0xff4a12, emissiveIntensity: 0.6, roughness: 1, flatShading: true });
+for (let i = 0; i < 5; i++) {
+  const g = new THREE.Group(); g.rotation.y = i / 5 * Math.PI * 2 + 0.3;
+  const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.85, 6), charM);
+  l.rotation.z = 0.95; l.position.set(0.24, 0.2, 0); g.add(l); fireGroup.add(g); fireLogs.push(g);
+}
+// coal bed: a low mound of ash with pockets of coals that brighten and fade
+const ebGeo = new THREE.CircleGeometry(0.46, 48, 0, Math.PI * 2);
+{ const p = ebGeo.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)) / 0.46; p.setZ(i, 0.05 * (1 - r * r) + (Math.random() - 0.5) * 0.012 * (1 - r)); } ebGeo.computeVertexNormals(); }
+const emberMat = new THREE.MeshStandardMaterial({ color: 0x3b3633, roughness: 1, metalness: 0 });
+emberMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, { uTime: fireU.uTime, uI: fireU.uI });
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vEb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEb = position.xy;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vEb; uniform float uTime; uniform float uI;' + NOISE_GLSL)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float er=length(vEb)/0.46;
+      float en=nz_fbm(vEb*5.0+vec2(uTime*0.05,-uTime*0.04)), en2=nz_snoise(vEb*9.0-uTime*0.12)*0.4;
+      float hot=smoothstep(0.2,0.6,en+en2*0.25+(1.0-er)*0.3-0.2+0.15*sin(uTime*0.7+en*6.0));
+      hot*=clamp(uI*1.3+0.25,0.0,1.3)*(1.0-smoothstep(0.75,1.0,er));
+      totalEmissiveRadiance+=mix(vec3(0.7,0.08,0.01),vec3(2.6,0.75,0.12),smoothstep(0.5,1.0,hot))*hot;
+      diffuseColor.rgb*=1.0-hot*0.8;`);
+};
+const emberBed = new THREE.Mesh(ebGeo, emberMat); emberBed.rotation.x = -Math.PI / 2; emberBed.position.y = 0.005; emberBed.userData.receiveOnly = true; fireGroup.add(emberBed);
+const stoneList = [];
+for (let i = 0; i < 11; i++) {
+  const a = i / 11 * Math.PI * 2, s = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.13, 0.18), 0), M(0x6b5442, { noCache: true }));
+  s.position.set(Math.cos(a) * 0.72, 0.07, Math.sin(a) * 0.72); s.rotation.set(rnd(0, 3), rnd(0, 3), 0); s.scale.y = 0.75;
+  fireGroup.add(s); stoneList.push(s);
+}
+
+/* ---------------- positions ---------------- */
+const MUS_POS = new THREE.Vector3(-0.9, 0, -2.4);
+const FRIEND_POS = new THREE.Vector3(2.6, 0, -1.4);
+const WOOD_POS = new THREE.Vector3(2.9, 0, 1.8);
+const POT_POS = new THREE.Vector3(0.6, 0.17, 0.42);
+const TALK_POS = new THREE.Vector3(-1.0, 0, 1.9);
+const SEATS = [
+  { name: 'Across the fire', pos: [0.5, 1.05, 3.0], look: [-0.35, 0.6, -0.9] },
+  { name: 'Beside the musician', pos: [-2.6, 1.05, -0.6], look: [0.1, 0.55, -1.1] },
+  { name: 'By the woodpile', pos: [2.1, 1.05, 2.8], look: [-0.5, 0.55, -0.7] }
+];
+const faceFire = (o, p) => { o.position.copy(p); o.rotation.y = Math.atan2(-p.x, -p.z); };
+
+/* ---------------- people ----------------
+   Smooth bodies: tapered capsule limbs that pivot at their rounded ends, so joints stay seamless.
+   Arms and legs are posed by two-bone IK toward hand/foot targets; behaviour comes from postures + small actions. */
+const DOWN = new THREE.Vector3(0, -1, 0);
+const PELVIS = new THREE.Vector3(0, 0.52, 0);
+const FIRE_LOOK = new THREE.Vector3(0, 0.35, 0);
+const PM = (c, o = {}) => M(c, { flatShading: false, roughness: 0.88, ...o });
+const shadowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false });
+function limbGeo(r1, r2, len, seg = 12) {
+  const pts = [], n = 5;
+  for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, Math.cos(a) * r2), -len + Math.sin(a) * r2)); }
+  for (let i = 0; i <= n; i++) { const a = i / n * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-4, Math.cos(a) * r1), Math.sin(a) * r1)); }
+  return new THREE.LatheGeometry(pts, seg);
+}
+const latheGeo = (prof, seg = 18, p0 = 0, pl = Math.PI * 2) => new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(Math.max(1e-4, x), y)), seg, p0, pl);
+const TORSO = [[0, -0.1], [0.1, -0.088], [0.152, -0.045], [0.168, 0.02], [0.16, 0.11], [0.147, 0.19], [0.155, 0.29], [0.17, 0.37], [0.178, 0.43], [0.162, 0.48], [0.115, 0.515], [0.055, 0.535], [0, 0.54]];
+const PARKA = [[0, -0.14], [0.15, -0.135], [0.2, -0.08], [0.198, 0.0], [0.182, 0.1], [0.172, 0.2], [0.18, 0.3], [0.19, 0.38], [0.192, 0.44], [0.172, 0.49], [0.12, 0.525], [0.06, 0.55], [0, 0.555]];
+function cowboyHat(c) {
+  const g = new THREE.Group(), m = PM(c, { side: THREE.DoubleSide });
+  const bg = new THREE.RingGeometry(0.085, 0.21, 28, 3); bg.rotateX(-Math.PI / 2);
+  const p = bg.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), out = clamp((r - 0.1) / 0.11, 0, 1);
+    p.setY(i, out * out * (x / r) ** 2 * 0.075 - out * (z > 0 ? (z / r) ** 2 * 0.015 : 0)); p.setZ(i, z * 0.92);
+  }
+  bg.computeVertexNormals(); g.add(new THREE.Mesh(bg, m));
+  const crown = new THREE.Mesh(latheGeo([[0, 0], [0.098, 0], [0.1, 0.05], [0.094, 0.1], [0.075, 0.125], [0.03, 0.115], [0, 0.11]], 20), m); crown.scale.z = 0.88; g.add(crown);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.009, 6, 24), PM(0x2a1a10)); band.rotation.x = Math.PI / 2; band.scale.y = 0.88; band.position.y = 0.016; g.add(band);
+  return g;
+}
+function makePerson(o) {
+  const g = new THREE.Group(), P = { o, g };
+  const pants = PM(o.pants), boots = PM(o.boots), coat = PM(o.coat), skin = PM(o.skin);
+  const seat = LOGS ? logMesh('short', 0.38, 1.15) : new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 1.1, 10), M(o.seat || 0x5a3e28));
+  if (LOGS) { seat.rotation.y = Math.PI / 2 + rnd(-0.08, 0.08); seat.position.set(0, 0.19, -0.05); } else { seat.rotation.z = Math.PI / 2; seat.position.set(0, 0.19, -0.05); }
+  g.add(seat);
+  const shd = new THREE.Mesh(new THREE.CircleGeometry(0.8, 24), shadowMat); shd.rotation.x = -Math.PI / 2; shd.position.set(0, 0.012, 0.18); g.add(shd);
+  const pelvis = new THREE.Group(); pelvis.position.copy(PELVIS); g.add(pelvis); P.pelvis = pelvis;
+  P.leg = {};
+  for (const [k, s] of [['r', -1], ['l', 1]]) {
+    const up = new THREE.Group(); up.position.set(s * 0.095, -0.03, 0); pelvis.add(up);
+    up.add(new THREE.Mesh(limbGeo(0.09, 0.064, 0.44), pants));
+    const lo = new THREE.Group(); lo.position.y = -0.44; up.add(lo);
+    lo.add(new THREE.Mesh(limbGeo(0.062, 0.048, 0.4), pants));
+    const bt = new THREE.Mesh(limbGeo(0.06, 0.054, 0.17), boots); bt.position.y = -0.23; lo.add(bt);
+    const ank = new THREE.Group(); ank.position.y = -0.4; lo.add(ank);
+    const ft = new THREE.Mesh(limbGeo(0.054, 0.045, 0.17), boots); ft.rotation.x = -Math.PI / 2; ft.position.set(0, -0.035, -0.01); ank.add(ft);
+    P.leg[k] = { up, lo, ank, a: 0.44, b: 0.4, cur: new THREE.Vector3() };
+  }
+  const torso = new THREE.Group(); pelvis.add(torso); P.torso = torso;
+  const body = new THREE.Mesh(latheGeo(o.parka ? PARKA : TORSO, 20), coat); body.scale.set(1.14, 1, 0.68); torso.add(body); P.body = body;
+  if (o.vest) {
+    const vp = TORSO.filter(([, y]) => y > -0.03 && y < 0.5).map(([x, y]) => [x * 1.05 + 0.004, y]);
+    const v = new THREE.Mesh(latheGeo(vp, 20, 0.45, Math.PI * 2 - 0.9), PM(o.vest, { side: THREE.DoubleSide })); v.scale.set(1.14, 1, 0.7); torso.add(v);
+  }
+  if (o.belt) {
+    const b = new THREE.Mesh(new THREE.TorusGeometry(0.166, 0.016, 6, 24), PM(o.belt)); b.rotation.x = Math.PI / 2; b.scale.set(1.14, 0.69, 1); b.position.y = 0.02; torso.add(b);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.012), PM(0xb8a27a, { metalness: 0.6, roughness: 0.4 })); bk.position.set(0, 0.02, 0.118); torso.add(bk);
+  }
+  if (o.parka) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 6, 24), M(o.fur, { roughness: 1 })); h.rotation.x = Math.PI / 2; h.scale.set(1.14, 0.7, 1); h.position.y = -0.12; torso.add(h); }
+  const neck = new THREE.Group(); neck.position.y = 0.5; torso.add(neck); P.neck = neck;
+  const nm = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.05, 0.12, 12), skin); nm.position.y = 0.05; neck.add(nm);
+  const head = new THREE.Group(); head.position.y = 0.11; head.rotation.order = 'YXZ'; neck.add(head); P.head = head;
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), skin); skull.scale.set(0.9, 1.1, 1); skull.position.y = 0.06; head.add(skull);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 10), skin); jaw.scale.set(0.95, 0.85, 1); jaw.position.set(0, 0.005, 0.025); head.add(jaw);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), skin); nose.scale.set(0.8, 1.2, 1); nose.position.set(0, 0.05, 0.097); head.add(nose);
+  for (const s of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), skin); ear.scale.set(0.5, 1, 0.8); ear.position.set(s * 0.09, 0.055, -0.005); head.add(ear); }
+  if (o.hair) { const hr = new THREE.Mesh(new THREE.SphereGeometry(0.104, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), PM(o.hair)); hr.scale.set(0.93, 1.1, 1.03); hr.position.set(0, 0.065, -0.01); hr.rotation.x = -0.6; head.add(hr); }
+  if (o.beard) { const bd = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), PM(o.beard, { roughness: 1 })); bd.scale.set(1.05, 0.95, 0.75); bd.position.set(0, -0.005, 0.045); head.add(bd); }
+  if (o.hat === 'cowboy') { const h = cowboyHat(o.hatC); h.position.set(0, 0.135, -0.005); h.rotation.x = -0.06; head.add(h); P.hat = h; }
+  if (o.hat === 'hood') {
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 14, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.78), PM(o.coat, { side: THREE.DoubleSide }));
+    hood.position.set(0, 0.06, -0.012); head.add(hood);
+    const fur = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.042, 8, 22), M(o.fur, { roughness: 1 })); fur.position.set(0, 0.055, 0.072); fur.scale.set(1, 1.15, 0.8); head.add(fur);
+  }
+  if (o.scarf) { const sc = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.026, 8, 16), PM(o.scarf)); sc.rotation.x = Math.PI / 2; sc.position.y = 0.035; neck.add(sc); const kn = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), PM(o.scarf)); kn.scale.set(1.3, 1, 0.6); kn.position.set(0, 0.015, 0.065); neck.add(kn); }
+  P.arm = {};
+  for (const [k, s] of [['r', -1], ['l', 1]]) {
+    const up = new THREE.Group(); up.position.set(s * 0.215, 0.43, 0); torso.add(up);
+    up.add(new THREE.Mesh(limbGeo(0.064, 0.05, 0.29), coat));
+    const lo = new THREE.Group(); lo.position.y = -0.29; up.add(lo);
+    lo.add(new THREE.Mesh(limbGeo(0.05, 0.04, 0.26), coat));
+    const hm = new THREE.Mesh(new THREE.SphereGeometry(o.mitt ? 0.05 : 0.042, 12, 8), o.mitt ? PM(o.mitt) : skin); hm.scale.set(0.8, 1.25, 0.95); hm.position.y = -0.3; lo.add(hm);
+    P.arm[k] = { up, lo, a: 0.29, b: 0.3, cur: new THREE.Vector3() };
+  }
+  P.st = { posture: 'upright', act: null, next: rnd(4, 12), nextPosture: rnd(25, 60), ph: Math.random() * 20, shuffle: 0, shuffleDir: 1, chord: 0, nextChord: 0 };
+  P.tgt = { lean: 0, side: 0, twist: 0, tap: 0, gaze: { yaw: 0, pitch: 0 }, hand: { r: new THREE.Vector3(), l: new THREE.Vector3() }, foot: { r: new THREE.Vector3(), l: new THREE.Vector3() }, pole: { r: new THREE.Vector3(), l: new THREE.Vector3() } };
+  P.cur = { lean: 0.05, side: 0, twist: 0, yaw: 0, pitch: 0.2, tap: 0 };
+  P.handRate = { r: 5, l: 5 }; P.postures = ['upright']; P.actions = []; P.calm = [8, 22]; P.listens = true;
+  return P;
+}
+function guitar() {
+  const g = new THREE.Group(), wood = PM(0xb8743a, { roughness: 0.5 }), dark = PM(0x2a1a10);
+  const N = 60, x0 = -0.19, x1 = 0.395, top = [];
+  const w = x => Math.max(Math.abs(x) <= 0.19 ? Math.sqrt(0.0361 - x * x) : 0, Math.abs(x - 0.25) <= 0.145 ? Math.sqrt(0.021025 - (x - 0.25) ** 2) : 0);
+  for (let i = 0; i <= N; i++) { const x = (x0 + x1) / 2 - (x1 - x0) / 2 * Math.cos(Math.PI * i / N); top.push(new THREE.Vector2(x, w(x))); }
+  const shape = new THREE.Shape([...top, ...top.slice(1, -1).reverse().map(v => new THREE.Vector2(v.x, -v.y))]);
+  const bodyG = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 }); bodyG.translate(0, 0, -0.04);
+  g.add(new THREE.Mesh(bodyG, wood));
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.045, 20), PM(0x120a05)); hole.position.set(0.2, 0, 0.0485); g.add(hole);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.1, 0.012), dark); bridge.position.set(-0.05, 0, 0.05); g.add(bridge);
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.028), dark); neck.position.set(0.62, 0, 0.03); g.add(neck);
+  const headst = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.02), dark); headst.position.set(0.91, 0, 0.026); headst.rotation.y = 0.2; g.add(headst);
+  const str = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.032, 0.003), PM(0xd9d2c0, { roughness: 0.3, metalness: 0.7 })); str.position.set(0.4, 0, 0.05); g.add(str);
+  return g;
+}
+function drum() {
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.02, 8, 32), PM(0x7a5434)); rim.position.y = 0.43; g.add(rim);
+  const skin = new THREE.Mesh(new THREE.CircleGeometry(0.3, 32), PM(0xe6d3a8, { side: THREE.DoubleSide })); skin.position.y = 0.43; g.add(skin);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.18, 8), PM(0x5a3a22)); handle.position.y = 0.05; g.add(handle);
+  return g;
+}
+
+/* behaviour */
+const POSTURES = {
+  upright: { lean: 0.06, hands: { r: [-0.12, 0.62, 0.32], l: [0.12, 0.62, 0.32] }, feet: { r: [-0.15, 0.095, 0.56], l: [0.15, 0.095, 0.56] } },
+  forward: { lean: 0.42, hands: { r: [-0.03, 0.52, 0.5], l: [0.035, 0.53, 0.52] }, feet: { r: [-0.19, 0.095, 0.5], l: [0.19, 0.095, 0.5] } },
+  back: { lean: -0.12, hands: { r: [-0.27, 0.42, -0.12], l: [0.27, 0.42, -0.12] }, feet: { r: [0.03, 0.11, 0.8], l: [-0.04, 0.095, 0.82] } },
+  knee: { lean: 0.2, side: 0.05, twist: -0.08, hands: { r: [-0.12, 0.62, 0.4], l: [0.07, 0.58, 0.44] }, feet: { r: [-0.13, 0.095, 0.62], l: [0.18, 0.095, 0.47] } }
+};
+const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _b1 = new THREE.Vector3(), _b2 = new THREE.Vector3(), _gz = new THREE.Vector3(), _hp = new THREE.Vector3();
+const _v = [0, 1, 2, 3].map(() => new THREE.Vector3()), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+function ik(up, lo, a, b, T, pole) {
+  const S = up.position, n = _v[0].subVectors(T, S); let L = n.length() || 1e-4; n.divideScalar(L);
+  L = clamp(L, Math.abs(a - b) + 0.02, a + b - 0.005);
+  const ca = (a * a + L * L - b * b) / (2 * a * L), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+  const bend = _v[1].copy(pole).addScaledVector(n, -pole.dot(n)); if (bend.lengthSq() < 1e-6) bend.set(0, 0, 1); bend.normalize();
+  const e = _v[2].copy(n).multiplyScalar(ca).addScaledVector(bend, sa);
+  up.quaternion.setFromUnitVectors(DOWN, e);
+  const f = _v[3].copy(n).multiplyScalar(L).addScaledVector(e, -a).normalize().applyQuaternion(_q.copy(up.quaternion).invert());
+  lo.quaternion.setFromUnitVectors(DOWN, f);
+}
+const headPos = (P, out) => P.model ? out.copy(P.model.headC) : out.set(0, 0.67, 0).applyEuler(P.torso.rotation).add(PELVIS);
+function gazeTo(P, world, out) {
+  const v = P.g.worldToLocal(_gz.copy(world)).sub(headPos(P, _hp));
+  out.yaw = Math.atan2(v.x, v.z); out.pitch = -Math.atan2(v.y, Math.hypot(v.x, v.z));
+}
+const handOf = (P, a) => P.onlyHand || (a.side < 0 ? 'r' : 'l');
+const ACT = {
+  scratchHead: { dur: 2.6, hands: true, fn(P, k, el, t, T, a) { const h = handOf(P, a), s = h === 'r' ? -1 : 1; const p = _a2.set(s * 0.085, 0.08 + Math.sin(t * 24) * 0.012 * k, -0.02 + Math.sin(t * 19) * 0.01 * k).add(headPos(P, _a1)); T.hand[h].lerp(p, k); T.pole[h].set(s, 0.4, -0.2); T.side -= s * 0.05 * k; T.gaze.pitch += 0.15 * k; } },
+  scratchNeck: { dur: 2.2, hands: true, fn(P, k, el, t, T, a) { const h = handOf(P, a), s = h === 'r' ? -1 : 1; const p = _a2.set(s * 0.04 + Math.sin(t * 20) * 0.012 * k, -0.07, -0.1).add(headPos(P, _a1)); T.hand[h].lerp(p, k); T.pole[h].set(s, 0.6, 0.3); T.gaze.pitch += 0.35 * k; } },
+  rubHands: { dur: 5, hands: true, two: true, fn(P, k, el, t, T) { const r = Math.sin(t * 9) * 0.025; T.hand.r.lerp(_a1.set(-0.04 + r, 0.8, 0.54), k); T.hand.l.lerp(_a2.set(0.04 - r, 0.81, 0.54), k); T.lean = lerp(T.lean, 0.3, k); T.pole.r.set(-0.6, -1, 0); T.pole.l.set(0.6, -1, 0); } },
+  stretch: { dur: 3.2, hands: true, two: true, fn(P, k, el, t, T) { T.hand.r.lerp(_a1.set(-0.24, 1.62, 0.02), k); T.hand.l.lerp(_a2.set(0.24, 1.62, 0.02), k); T.lean = lerp(T.lean, -0.14, k); T.gaze.pitch = lerp(T.gaze.pitch, -0.45, k); T.pole.r.set(-1, 0, -0.2); T.pole.l.set(1, 0, -0.2); } },
+  lookStars: { dur: 6, when: (P, cx) => cx.night > 0.5, fn(P, k, el, t, T, a) { T.gaze.pitch = lerp(T.gaze.pitch, -0.75, k); T.gaze.yaw = lerp(T.gaze.yaw, a.yaw * 0.5, k); T.lean = lerp(T.lean, -0.06, k); } },
+  lookAround: { dur: 4, fn(P, k, el, t, T, a) { T.gaze.yaw = lerp(T.gaze.yaw, a.yaw, k); T.gaze.pitch = lerp(T.gaze.pitch, 0.02, k); T.twist += a.yaw * 0.2 * k; } },
+  adjustHat: { dur: 1.8, hands: true, when: P => !!P.hat, fn(P, k, el, t, T, a) { const h = handOf(P, a), s = h === 'r' ? -1 : 1; T.hand[h].lerp(_a2.set(s * 0.07, 0.14, 0.11).add(headPos(P, _a1)), k); T.pole[h].set(s, -0.2, -0.3); T.gaze.pitch += 0.1 * k; } },
+  rubKnee: { dur: 2.4, hands: true, fn(P, k, el, t, T, a) { const h = handOf(P, a), s = h === 'r' ? -1 : 1; T.hand[h].lerp(_a2.set(s * 0.13, 0.62, 0.44 + Math.sin(t * 8) * 0.03), k); T.lean = lerp(T.lean, 0.25, k); } },
+  tapKnee: { dur: 9, hands: true, when: (P, cx) => cx.play > 0.3, fn(P, k, el, t, T, a, cx) { const h = handOf(P, a); T.hand[h].y += 0.035 * (1 - cx.hit) * k; } },
+  footTap: { dur: 10, when: (P, cx) => cx.play > 0.3, fn(P, k, el, t, T, a, cx) { T.tap = Math.max(T.tap, cx.hit * cx.play * k); } },
+  sip: { dur: 2.6, when: () => !talk.on, fn(P, k, el, t, T) { T.hand.l.lerp(_a2.set(0.01, -0.03, 0.15).add(headPos(P, _a1)), k); T.pole.l.set(1, -0.3, -0.2); T.gaze.pitch = lerp(T.gaze.pitch, -0.3, k); P.st.sipK = k; } },
+  toss: { dur: 1.8, hands: true, fn(P, k, el, t, T) { const p = clamp((el - 0.55) / 0.45, 0, 1), e = 1 - (1 - p) ** 2; T.hand.r.lerp(_a1.set(-0.2, 0.68, -0.05).lerp(_a2.set(-0.06, 1.1, 0.68), e), k); T.lean = lerp(T.lean, 0.15 + 0.25 * e, k); T.pole.r.set(-1, -0.5, -0.4); } },
+  reach: { dur: 2.4, hands: true, fn(P, k, el, t, T) { T.hand.r.lerp(_a1.set(-0.08, 0.62, 0.66), k); T.lean = lerp(T.lean, 0.42, k); T.gaze.pitch = lerp(T.gaze.pitch, 0.4, k); } }
+};
+function startAct(P, name, t, force) {
+  if (P.st.act && !force) return;
+  P.st.act = { name, t0: t, dur: ACT[name].dur * rnd(0.85, 1.25), side: Math.random() < 0.5 ? -1 : 1, yaw: rnd(-1.1, 1.1) * (Math.random() < 0.5 ? -1 : 1) };
+}
+function friendDo(name) { if (camp?.friend) startAct(camp.friend, name, clockT, true); }
+const envK = (el, dur, f) => clamp(el / f, 0, 1) * clamp((dur - el) / f, 0, 1);
+function updatePerson(P, dt, t, cx) {
+  const st = P.st, T = P.tgt;
+  if (st.act && t - st.act.t0 > st.act.dur) { st.act = null; st.next = t + rnd(P.calm[0], P.calm[1]); st.sipK = 0; }
+  if (!st.act && t > st.next) {
+    const busy = P.handsBusy?.(cx);
+    const pool = P.actions.filter(n => (!ACT[n].when || ACT[n].when(P, cx)) && !(busy && ACT[n].hands) && !(P.onlyHand && ACT[n].two));
+    if (pool.length) startAct(P, pool[Math.floor(Math.random() * pool.length)], t); else st.next = t + 5;
+  }
+  if (!st.act && t > st.nextPosture) {
+    const opts = P.postures.filter(p => p !== st.posture);
+    if (opts.length) { st.posture = opts[Math.floor(Math.random() * opts.length)]; st.shuffle = 1; st.shuffleDir = Math.random() < 0.5 ? -1 : 1; }
+    st.nextPosture = t + rnd(30, 90);
+  }
+  st.shuffle = Math.max(0, st.shuffle - dt * 1.4);
+  const po = POSTURES[st.posture];
+  T.lean = po.lean + Math.sin(t * 0.37 + st.ph) * 0.015;
+  T.side = (po.side || 0) + Math.sin(t * 0.23 + st.ph * 2) * 0.015 + Math.sin(st.shuffle * Math.PI) * 0.07 * st.shuffleDir;
+  T.twist = (po.twist || 0) + Math.sin(t * 0.17 + st.ph) * 0.03;
+  for (const k of ['r', 'l']) { T.hand[k].fromArray(po.hands[k]); T.foot[k].fromArray(po.feet[k]); }
+  T.pole.r.set(-0.5, -0.6, -0.6); T.pole.l.set(0.5, -0.6, -0.6);
+  gazeTo(P, FIRE_LOOK, T.gaze);
+  T.gaze.yaw += Math.sin(t * 0.13 + st.ph) * 0.3; T.gaze.pitch += Math.sin(t * 0.21 + st.ph) * 0.06;
+  T.tap = 0;
+  if (P.listens && cx.play > 0.05 && !(P.isTalker && talk.on)) { T.side += Math.sin(t * 2.4 + st.ph) * 0.035 * cx.play; T.gaze.pitch += cx.hit * 0.08 * cx.play; }
+  P.role?.(P, t, cx, T);
+  if (st.act) { const a = st.act; ACT[a.name].fn(P, envK(t - a.t0, a.dur, 0.6), t - a.t0, t, T, a, cx); }
+  // apply, smoothed
+  const c = P.cur, kb = 1 - Math.exp(-dt * 3), kg = 1 - Math.exp(-dt * 4);
+  c.lean = lerp(c.lean, T.lean, kb); c.side = lerp(c.side, T.side, kb); c.twist = lerp(c.twist, T.twist, kb);
+  c.yaw = lerp(c.yaw, clamp(T.gaze.yaw, -1.3, 1.3), kg); c.pitch = lerp(c.pitch, clamp(T.gaze.pitch, -0.9, 0.75), kg);
+  c.tap = lerp(c.tap, T.tap, 1 - Math.exp(-dt * 14));
+  P.torso.rotation.set(c.lean, c.twist, c.side);
+  P.body.scale.y = 1 + Math.sin(t * 1.6 + st.ph) * 0.01;
+  P.head.rotation.set(c.pitch - c.lean * 0.9, c.yaw - c.twist, -c.side * 0.6, 'YXZ');
+  if (P.model) {
+    for (const k of ['r', 'l']) { P.arm[k].cur.lerp(T.hand[k], 1 - Math.exp(-dt * P.handRate[k])); P.leg[k].cur.lerp(T.foot[k], 1 - Math.exp(-dt * 2.5)); }
+    driveModel(P, c, T); P.post?.(P, t, cx); return;
+  }
+  _q2.setFromEuler(P.torso.rotation).invert();
+  for (const k of ['r', 'l']) {
+    const A = P.arm[k]; A.cur.lerp(T.hand[k], 1 - Math.exp(-dt * P.handRate[k]));
+    ik(A.up, A.lo, A.a, A.b, _b1.copy(A.cur).sub(PELVIS).applyQuaternion(_q2), T.pole[k]);
+  }
+  for (const k of ['r', 'l']) {
+    const L = P.leg[k]; L.cur.lerp(T.foot[k], 1 - Math.exp(-dt * 2.5));
+    ik(L.up, L.lo, L.a, L.b, _b1.copy(L.cur).sub(PELVIS), _b2.set(0, 0.5, 1));
+    L.ank.quaternion.copy(L.up.quaternion).multiply(L.lo.quaternion).invert();
+    if (k === 'r') L.ank.rotateX(-0.4 * c.tap);
+  }
+  P.post?.(P, t, cx);
+}
+function musicianRole(P, t, cx, T) {
+  const play = cx.play;
+  T.lean += 0.08 + cx.rms * 0.15 * play;
+  T.tap = cx.hit * play;
+  if (P.kind === 'cowboy') {
+    const gt = P.inst;
+    const an = gt.userData.anchors;
+    P.g.worldToLocal(gt.localToWorld(_a1.set(an.strum[0], mus.pos * 0.065 * play, an.strum[1]))); T.hand.r.copy(_a1);
+    if (t > P.st.nextChord) { P.st.chord = [0, 0.05, -0.04, 0.09][Math.floor(Math.random() * 4)]; P.st.nextChord = t + rnd(1.5, 4); }
+    P.g.worldToLocal(gt.localToWorld(_a2.set(an.neck[0] + P.st.chord * play, an.neck[1], an.neck[2]))); T.hand.l.copy(_a2);
+    const po = gt.userData.poles; T.pole.r.fromArray(po ? po.r : [-1, -0.4, -0.4]); T.pole.l.fromArray(po ? po.l : [0.6, -1, -0.2]);
+    if (Math.sin(t * 0.09 + P.st.ph) > 0.2) gazeTo(P, gt.localToWorld(_a3.set(an.look, 0, 0)), T.gaze);
+  } else {
+    T.hand.l.set(0.34, 0.78 + Math.sin(t * 1.4) * 0.02 * play, 0.36);
+    T.pole.l.set(1, -0.5, -0.3); T.pole.r.set(-1, -0.6, -0.2);
+    const D = P.inst; P.g.worldToLocal(D.localToWorld(_a1.set(0.1, 0.16, 0.04)));
+    T.hand.r.copy(_a1).add(_a2.set(-0.2, -0.04, 0.12).multiplyScalar(1 - 0.8 * cx.hit * play));
+    if (play < 0.1) T.hand.r.set(-0.12, 0.64, 0.34);
+  }
+}
+function musicianPost(P, t, cx) {
+  if (P.kind === 'cowboy') return;
+  const D = P.inst, B = P.beater;
+  D.position.copy(P.arm.l.cur); D.rotation.set(0.1, -0.95 + Math.sin(t * 1.4) * 0.18 * cx.play + cx.hit * 0.1 * cx.play, 0.15);
+  B.position.copy(P.arm.r.cur); D.updateMatrixWorld(); B.lookAt(D.localToWorld(_a1.set(0.1, 0.16, 0.04)));
+}
+function talkerRole(P, t, cx, T) {
+  T.hand.l.set(0.11, 0.69, 0.36);
+  if (talk.on) {
+    gazeTo(P, camera.position, T.gaze); T.gaze.pitch -= talk.nod * 0.08 - 0.05;
+    T.hand.r.set(-0.2 + 0.07 * Math.sin(t * 1.7), 0.82 + 0.07 * Math.sin(t * 2.3), 0.42 + 0.05 * Math.sin(t * 1.1));
+    T.pole.r.set(-1, -0.6, -0.2); T.lean += 0.05; T.twist = clamp(T.gaze.yaw * 0.3, -0.4, 0.4);
+  }
+}
+function talkerPost(P) {
+  P.mug.position.copy(P.arm.l.cur).add(_a1.set(0, 0.035, 0.015));
+  P.mug.rotation.set(-(P.st.sipK || 0) * 1.1, 0, 0);
+}
+
+/* ---------------- cowboy model ----------------
+   "Western Cowboy (Rigged)" by human being (stevedaman) on Sketchfab, CC BY 4.0.
+   One skinned model, cloned per person; a per-person shader recolours clothing regions and reshapes the hat, belly and gun belt. */
+let COWBOY = null;
+const boneKey = n => n.replace(/^mixamorig:?/, '').replace(/_\d+$/, '');
+async function loadGlb(id, file) {
+  let buf = null;
+  const el = document.getElementById(id), txt = el ? el.textContent.trim() : '';
+  if (txt.length > 1000) { const s = atob(txt), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); buf = u.buffer; }
+  else { try { const r = await fetch(file); if (!r.ok) return null; buf = await r.arrayBuffer(); } catch (e) { return null; } }
+  // Decode textures through <img> rather than fetch()+createImageBitmap: some hosts block fetching blob: URLs, which left the cowboys untextured
+  const cib = self.createImageBitmap;
+  try { self.createImageBitmap = undefined; } catch (e) {}
+  try { return await new GLTFLoader().parseAsync(buf, ''); } finally { try { self.createImageBitmap = cib; } catch (e) {} }
+}
+let GUITAR = null, TREES = null;
+const windU = { uTime: { value: 0 } };
+// shadows: everything solid near the fire casts and receives; ground and coal bed only receive
+function applyShadows(root) {
+  root.traverse(o => {
+    if (!o.isMesh || o.userData.noShadow) return;
+    const m = o.material; if (!m || !m.isMeshStandardMaterial || m.transparent) return;
+    o.receiveShadow = true; o.castShadow = !o.userData.receiveOnly;
+  });
+}
+let ROCKS = null, LOGS = null, KETTLE = null;
+const charMats = [];
+// Split a loaded scene into items (meshes whose bounds overlap belong together), baked to model space,
+// each centred on x/z with its base at y = 0 (or centred on y when centreY).
+function itemsFrom(scene, centreY) {
+  scene.updateMatrixWorld(true);
+  const parts = []; scene.traverse(o => { if (o.isMesh) { const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); geo.computeBoundingBox(); parts.push({ geo, mat: o.material, box: geo.boundingBox.clone() }); } });
+  const items = [];
+  for (const p of parts) { const it = items.find(i => i.box.intersectsBox(p.box)); if (it) { it.parts.push(p); it.box.union(p.box); } else items.push({ parts: [p], box: p.box.clone() }); }
+  for (const it of items) {
+    const c = it.box.getCenter(new THREE.Vector3()), off = new THREE.Vector3(-c.x, centreY ? -c.y : -it.box.min.y, -c.z);
+    for (const p of it.parts) { p.geo.translate(off.x, off.y, off.z); p.mat.metalness = 0; p.mat.roughness = 1; if (p.mat.map && !p.mat.bumpMap) { p.mat.bumpMap = p.mat.map; p.mat.bumpScale = 2; } }
+    it.size = it.box.getSize(new THREE.Vector3());
+  }
+  return items;
+}
+function itemMesh(it, sx, sy, sz, mats) {
+  const g = new THREE.Group();
+  it.parts.forEach((p, i) => { const m = new THREE.Mesh(p.geo, mats ? mats[i] : p.mat); m.scale.set(sx, sy, sz); g.add(m); });
+  return g;
+}
+const rockMesh = (diam, idx) => { const it = ROCKS[idx ?? Math.floor(Math.random() * ROCKS.length)], k = diam / Math.max(it.size.x, it.size.z); const g = itemMesh(it, k, k, k); g.userData.rock = true; return g; };
+// logs lie along z: diam across, len along
+function logMesh(kind, diam, len, mats, idx) {
+  const list = LOGS[kind], it = list[idx ?? Math.floor(Math.random() * list.length)];
+  const d = Math.max(it.size.x, it.size.y);
+  return itemMesh(it, diam / d, diam / d, len / it.size.z, mats);
+}
+async function loadProps() {
+  const [r, l, k] = await Promise.all([loadGlb('rocksGlb', 'rocks.glb'), loadGlb('logsGlb', 'logs.glb'), loadGlb('kettleGlb', 'kettle.glb')]);
+  if (r) { ROCKS = itemsFrom(r.scene, false); for (const it of ROCKS) for (const p of it.parts) p.mat.roughness = rnd(0.55, 0.95); }
+  if (l) {
+    const all = itemsFrom(l.scene, true);
+    for (const it of all) if (it.size.x > it.size.z) { /* orient every log along z */ for (const p of it.parts) p.geo.rotateY(Math.PI / 2); it.size.set(it.size.z, it.size.y, it.size.x); }
+    LOGS = { short: all.filter(i => i.size.z < 4), long: all.filter(i => i.size.z >= 4) };
+    if (!LOGS.short.length || !LOGS.long.length) LOGS = null;
+  }
+  if (k) {
+    const g = new THREE.Group();
+    k.scene.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(k.scene), c = box.getCenter(new THREE.Vector3());
+    k.scene.traverse(o => { if (o.isMesh) { const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); geo.translate(-c.x, -box.min.y, -c.z); const mat = o.material; if (!mat.userData.tuned) { mat.userData.tuned = true; mat.metalness = 0.45; mat.roughness = 0.42; mat.color.multiplyScalar(1.5); } g.add(new THREE.Mesh(geo, mat)); } });
+    KETTLE = g;
+  }
+}
+function buildRing() {
+  if (!ROCKS) return;
+  stoneList.forEach(s => fireGroup.remove(s)); stoneList.length = 0;
+  const pick = [...ROCKS.keys()].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < 11; i++) {
+    const a = i / 11 * Math.PI * 2 + rnd(-0.08, 0.08), r = rockMesh(rnd(0.24, 0.32), pick[i % pick.length]);
+    r.position.set(Math.cos(a) * 0.76, -0.035, Math.sin(a) * 0.76); r.rotation.y = rnd(0, 6.28);
+    fireGroup.add(r); stoneList.push(r);
+  }
+}
+function buildFireLogs() {
+  if (!LOGS) return;
+  fireLogs.forEach((g, i) => {
+    g.clear();
+    const it = LOGS.long[i % LOGS.long.length];
+    const big = Math.max(...it.parts.map(p => p.geo.attributes.position.count));
+    const mats = it.parts.map(p => { const m = p.mat.clone(); const ends = p.geo.attributes.position.count < big; m.color.multiplyScalar(ends ? 0.22 : 0.4); m.emissive = new THREE.Color(ends ? 0xc0300a : 0xff4a12); m.emissiveMap = p.mat.map; m.userData.k = ends ? 0.3 : 0.9; m.emissiveIntensity = 0.6; charMats.push(m); return m; });
+    const holder = new THREE.Group(); holder.rotation.z = 0.95; holder.position.set(0.24, 0.2, 0);
+    const log = logMesh('long', 0.12, 0.85, mats, i % LOGS.long.length); log.rotation.x = Math.PI / 2;
+    log.traverse(o => o.userData.noShadow = true);
+    holder.add(log); g.add(holder);
+  });
+}
+
+async function loadCowboy() {
+  const gltf = await loadGlb('cowboyGlb', 'cowboy.glb'); if (!gltf) return null;
+  const scene = gltf.scene; scene.updateMatrixWorld(true);
+  let mesh = null; scene.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+  if (!mesh) return null;
+  // rest-pose geometry->model transform (the compressed file keeps a dequantisation scale in the bind matrices)
+  const sk = mesh.skeleton, bi = sk.bones.findIndex(b => /Hips/.test(b.name));
+  const l2w = mesh.matrixWorld.clone().multiply(mesh.bindMatrixInverse).multiply(new THREE.Matrix4().multiplyMatrices(sk.bones[bi].matrixWorld, sk.boneInverses[bi])).multiply(mesh.bindMatrix);
+  const info = classifyCowboy(mesh, l2w);
+  const box = new THREE.Box3().setFromObject(scene);
+  return { scene, mesh, hatC: info.hatC, avgL: info.avgL, textured: !!(mesh.material.map && mesh.material.map.image), l2w, w2l: l2w.clone().invert(), height: box.max.y - box.min.y, minY: box.min.y };
+}
+const GC = ['getX', 'getY', 'getZ', 'getW'];
+async function loadGuitar() {
+  const gltf = await loadGlb('guitarGlb', 'guitar.glb'); if (!gltf) return null;
+  const inner = gltf.scene, s = 1.0 / 836;
+  // model: neck along -z, face +y, units ~mm. Re-orient to the camp's guitar frame: lower bout centre at origin, neck +x, face +z
+  inner.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1));
+  inner.scale.setScalar(s); inner.position.set(31 * s, 0, -6.6 * s);
+  inner.traverse(o => { if (o.isMesh) { o.material.metalness = 0.35; o.material.roughness = 0.42; o.material.color?.multiplyScalar(1.25); } });
+  return inner;
+}
+function makeGuitar() {
+  if (!GUITAR) return null;
+  const g = new THREE.Group(); g.add(GUITAR.clone(true));
+  g.userData.anchors = { strum: [0.12, 0.1], neck: [0.62, -0.05, -0.01], look: 0.5 };
+  g.userData.poles = { r: [-1, 0.6, -0.9], l: [0.6, -1, -0.4] };
+  return g;
+}
+async function loadTrees() {
+  const gltf = await loadGlb('treesGlb', 'trees.glb'); if (!gltf) return null;
+  const sc = gltf.scene; sc.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(sc), c = box.getCenter(new THREE.Vector3());
+  const grove = new THREE.Group(); grove.add(sc); sc.position.set(-c.x, -box.min.y - 1.6, -c.z);
+  const tuned = new Set();
+  sc.traverse(o => {
+    if (!o.isMesh) return;
+    o.userData.noShadow = true;
+    const m = o.material; if (tuned.has(m)) return; tuned.add(m);
+    m.alphaTest = 0.45; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.roughness = 1; m.metalness = 0;
+    // a slow, low wind through the branches, stronger with height
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uWindT = windU.uTime;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWindT;').replace('#include <project_vertex>', `
+        vec4 wpw = modelMatrix * vec4(transformed, 1.0);
+        float hw = max(0.0, wpw.y - 1.0);
+        wpw.x += sin(uWindT * 0.8 + wpw.z * 0.15 + wpw.y * 0.2) * 0.01 * hw;
+        wpw.z += sin(uWindT * 0.6 + wpw.x * 0.13 + 1.7) * 0.007 * hw;
+        vec4 mvPosition = viewMatrix * wpw;
+        gl_Position = projectionMatrix * mvPosition;`);
+    };
+  });
+  return grove;
+}
+function classifyCowboy(mesh, l2w) {
+  const g = mesh.geometry, pos = g.attributes.position, n = pos.count, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, uv = g.attributes.uv;
+  // texture brightness per region, so recolouring keeps each fabric's pattern
+  let px = null, TW = 256;
+  try { const img = mesh.material.map?.image; if (img) { const cv = document.createElement('canvas'); cv.width = cv.height = TW; const c2 = cv.getContext('2d'); c2.drawImage(img, 0, 0, TW, TW); px = c2.getImageData(0, 0, TW, TW).data; } } catch (e) { px = null; }
+  const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const sumL = new Float64Array(6), cnt = new Float64Array(6);
+  const names = mesh.skeleton.bones.map(b => boneKey(b.name));
+  const A = new Float32Array(n * 4), B = new Float32Array(n * 4), Cc = new Float32Array(n), v = new THREE.Vector3();
+  let hx = 0, hz = 0, hn = 0, hMin = 1e9;
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(l2w);
+    let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw[GC[k]](i); if (w > bw) { bw = w; bi = si[GC[k]](i); } }
+    const bn = names[bi], x = v.x, y = v.y, z = v.z, ax = Math.abs(x);
+    let hat = 0, shirt = 0, vest = 0, pants = 0, gun = 0, skin = 0, boots = 0;
+    const headish = /Head|Neck/.test(bn);
+    if (headish && (y > 6.33 || (y > 6.12 && Math.hypot(x, z - 0.05) > 0.55))) hat = 1;
+    else if (headish || /Hand|Thumb|Index|Middle|Ring/.test(bn) || (/ForeArm/.test(bn) && ax > 1.95)) skin = 1;
+    else if (/Arm/.test(bn)) shirt = 1;
+    else if (/Spine|Shoulder/.test(bn) && y > 4.15) vest = 1;
+    else if (y < 0.5) boots = 1;
+    else if (ax > 0.5 && y > 3.0 && y < 4.45) gun = 1;
+    else pants = 1;
+    const belly = clamp((y - 3.85) / 0.45, 0, 1) * clamp((5.15 - y) / 0.45, 0, 1) * (z > -0.1 ? 1 : 0.35) * (ax < 0.8 ? 1 : 0);
+    if (hat) { hx += x; hz += z; hn++; hMin = Math.min(hMin, y); }
+    const reg = hat ? 0 : shirt ? 1 : vest ? 2 : pants ? 3 : skin ? 4 : boots ? 5 : -1;
+    if (px && reg >= 0) {
+      const tx = Math.min(TW - 1, Math.max(0, Math.floor(uv.getX(i) * TW))), ty = Math.min(TW - 1, Math.max(0, Math.floor(uv.getY(i) * TW))), o = (ty * TW + tx) * 4;
+      sumL[reg] += 0.2126 * lin(px[o]) + 0.7152 * lin(px[o + 1]) + 0.0722 * lin(px[o + 2]); cnt[reg]++;
+    }
+    A.set([hat, shirt, vest, pants], i * 4); B.set([gun, belly, skin, boots], i * 4); Cc[i] = skin && headish ? 1 : 0;
+  }
+  g.setAttribute('aRegA', new THREE.BufferAttribute(A, 4));
+  g.setAttribute('aRegB', new THREE.BufferAttribute(B, 4));
+  g.setAttribute('aRegC', new THREE.BufferAttribute(Cc, 1));
+  return { hatC: new THREE.Vector3(hx / Math.max(1, hn), hMin, hz / Math.max(1, hn)), avgL: [...sumL].map((x, i) => cnt[i] ? x / cnt[i] : 0.15) };
+}
+function cowboyMaterial(base, V) {
+  const m = base.clone(); m.roughness = 0.9; m.metalness = 0;
+  const U = {
+    uL2W: { value: COWBOY.l2w }, uW2L: { value: COWBOY.w2l }, uHatC: { value: COWBOY.hatC }, uHatScale: { value: new THREE.Vector3(...V.hatScale) },
+    uBelly: { value: V.belly || 0 }, uGun: { value: V.guns ? 0 : 1 }, uGrey: { value: V.grey || 0 },
+    uTint: { value: ['hat', 'shirt', 'vest', 'pants', 'skin', 'boots'].map(k => { const [hex, a0] = V.tint[k] || [0, 0], a = COWBOY.textured ? a0 : 0; const c = new THREE.Color(hex); return new THREE.Vector4(c.r, c.g, c.b, a); }) },
+    uAvgL: { value: COWBOY.avgL }
+  };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute vec4 aRegA; attribute vec4 aRegB; attribute float aRegC; varying vec4 vRegA; varying vec4 vRegB; varying float vRegC;
+uniform mat4 uL2W; uniform mat4 uW2L; uniform vec3 uHatC; uniform vec3 uHatScale; uniform float uBelly; uniform float uGun;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vRegA = aRegA; vRegB = aRegB; vRegC = aRegC;
+vec3 wp = (uL2W * vec4(transformed, 1.0)).xyz;
+wp = mix(wp, uHatC + (wp - uHatC) * uHatScale, aRegA.x);
+wp.z += uBelly * aRegB.y * 0.34; wp.x *= 1.0 + uBelly * aRegB.y * 0.16;
+transformed = (uW2L * vec4(wp, 1.0)).xyz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec4 vRegA; varying vec4 vRegB; varying float vRegC; uniform vec4 uTint[6]; uniform float uAvgL[6]; uniform float uGun; uniform float uGrey;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+if (uGun * vRegB.x > 0.5) discard;
+float lumc = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+float rw[6]; rw[0] = vRegA.x; rw[1] = vRegA.y; rw[2] = vRegA.z; rw[3] = vRegA.w; rw[4] = vRegB.z; rw[5] = vRegB.w;
+for (int i = 0; i < 6; i++) diffuseColor.rgb = mix(diffuseColor.rgb, uTint[i].rgb * (lumc / max(uAvgL[i], 0.005)), clamp(rw[i] * uTint[i].a, 0.0, 1.0));
+float darkHair = smoothstep(0.09, 0.025, lumc) * vRegC * uGrey;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32 + lumc * 1.5), darkHair * (uTint[0].a > 0.0 ? 1.0 : 0.0));`);
+  };
+  m.customProgramCacheKey = () => 'cowboy-tint';
+  return m;
+}
+const VARIANTS = {
+  musician: { scale: 1.0, curl: [1.0, 0.5], hatScale: [1.12, 0.88, 1.12], guns: true,
+    tint: { hat: [0x4a3020, 0.6], shirt: [0x9b2a22, 0.85], vest: [0x2a2220, 0.6], pants: [0x3d4f72, 0.9], boots: [0x5a3a24, 0.4] } },
+  friend: { scale: 1.04, hatScale: [0.95, 1.14, 0.95], guns: true,
+    tint: { hat: [0x1e1c1b, 0.95], shirt: [0x3f5f8f, 0.85], vest: [0x4d4a2e, 0.8], pants: [0x3b322b, 0.7], skin: [0x9a6a4e, 0.45], boots: [0x2a2220, 0.7] } },
+  oldtimer: { scale: 0.97, hatScale: [1.2, 0.96, 1.2], guns: true, belly: 1, grey: 1,
+    tint: { hat: [0xb59a74, 0.95], vest: [0x2a2826, 0.7], pants: [0x7a6b58, 0.6] } }
+};
+const _qI = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _qh = new THREE.Quaternion(), _qx = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _qz = new THREE.Quaternion();
+const _mv = [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3());
+const AX_X = new THREE.Vector3(1, 0, 0), _e3 = new THREE.Vector3(), _f3 = new THREE.Vector3();
+function attachModel(P, V) {
+  const root = SkeletonUtils.clone(COWBOY.scene);
+  const s = 1.86 / COWBOY.height * V.scale;
+  root.scale.setScalar(s); root.position.y = -COWBOY.minY * s;
+  P.g.add(root); P.g.updateWorldMatrix(true, true);
+  const bones = {};
+  root.traverse(o => {
+    if (o.isBone) bones[boneKey(o.name)] = o;
+    if (o.isSkinnedMesh) { o.material = cowboyMaterial(o.material, V); o.frustumCulled = false; }
+  });
+  const gInv = P.g.matrixWorld.clone().invert(), gQinv = P.g.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const R = {};
+  for (const [k, b] of Object.entries(bones)) R[k] = { p: b.getWorldPosition(new THREE.Vector3()).applyMatrix4(gInv), q: gQinv.clone().multiply(b.getWorldQuaternion(new THREE.Quaternion())) };
+  const dir = (a, b) => R[b].p.clone().sub(R[a].p).normalize(), len = (a, b) => R[b].p.distanceTo(R[a].p);
+  const Mo = {
+    root, bones, R, gInv, s,
+    parentQ: gQinv.clone().multiply(bones.Hips.parent.getWorldQuaternion(new THREE.Quaternion())),
+    hp: bones.Hips.parent.matrixWorld.clone().invert().multiply(P.g.matrixWorld),
+    dRest: {}, Q: {}, headC: new THREE.Vector3(0, 1.2, 0),
+    armA: len('LeftArm', 'LeftForeArm'), armB: len('LeftForeArm', 'LeftHand') + 0.075,
+    legA: len('LeftUpLeg', 'LeftLeg'), legB: len('LeftLeg', 'LeftFoot'),
+    hipsAbove: R.Hips.p.y - R.LeftUpLeg.p.y, ankleY: R.LeftFoot.p.y
+  };
+  for (const S of ['Left', 'Right']) {
+    Mo.dRest[S + 'Arm'] = dir(S + 'Arm', S + 'ForeArm'); Mo.dRest[S + 'ForeArm'] = dir(S + 'ForeArm', S + 'Hand');
+    Mo.dRest[S + 'UpLeg'] = dir(S + 'UpLeg', S + 'Leg'); Mo.dRest[S + 'Leg'] = dir(S + 'Leg', S + 'Foot');
+  }
+  for (const k of Object.keys(bones)) Mo.Q[k] = R[k].q.clone();
+  // relaxed fingers
+  Mo.fingers = Object.entries(bones).filter(([k]) => /(Index|Middle|Ring|Pinky)[123]$/.test(k)).map(([k, b]) => ({ b, left: k.startsWith('Left'), rest: b.quaternion.clone() }));
+  P.setCurl = (l, r) => { for (const f of Mo.fingers) f.b.quaternion.copy(f.rest).multiply(_qw.setFromAxisAngle(AX_X, f.left ? l : r)); };
+  P.setCurl(V.curl?.[0] ?? 0.35, V.curl?.[1] ?? 0.35);
+  if (V.beard) {
+    const hb = bones.Head, bm = PM(V.beard, { roughness: 1 });
+    const ws = hb.getWorldScale(new THREE.Vector3()).x;
+    const at = (x, y, z) => hb.worldToLocal(P.g.localToWorld(R.Head.p.clone().add(new THREE.Vector3(x, y, z))));
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), bm); beard.position.copy(at(0, 0.02, 0.105)); beard.scale.set(0.06, 0.055, 0.042).divideScalar(ws); hb.add(beard);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), bm); hair.position.copy(at(0, 0.075, -0.015)); hair.scale.set(0.082, 0.07, 0.085).divideScalar(ws); hb.add(hair);
+  }
+  P.model = Mo;
+  P.pelvis.traverse(o => { if (o.isMesh) o.visible = false; });
+}
+function ikDirs(S, T, a, b, pole, e, f) {
+  const n = _mv[0].subVectors(T, S); let L = n.length() || 1e-4; n.divideScalar(L);
+  L = clamp(L, Math.abs(a - b) + 0.02, a + b - 0.005);
+  const ca = (a * a + L * L - b * b) / (2 * a * L), sa = Math.sqrt(Math.max(0, 1 - ca * ca));
+  const bend = _mv[1].copy(pole).addScaledVector(n, -pole.dot(n)); if (bend.lengthSq() < 1e-6) bend.set(0, 0, 1); bend.normalize();
+  e.copy(n).multiplyScalar(ca).addScaledVector(bend, sa);
+  f.copy(n).multiplyScalar(L).addScaledVector(e, -a).normalize();
+}
+function setBone(Mo, name, parent, qChar) {
+  Mo.Q[name].copy(qChar);
+  Mo.bones[name].quaternion.copy(parent ? Mo.Q[parent] : Mo.parentQ).invert().multiply(qChar);
+}
+const _qw = new THREE.Quaternion(), _ew = new THREE.Euler();
+function chainTwo(Mo, upName, loName, endName, parent, base, adj, e, f) {
+  const R = Mo.R;
+  // upper: rotate the (torso-carried) rest orientation so its bone axis points along e
+  _qx.setFromUnitVectors(_mv[2].copy(Mo.dRest[upName]).applyQuaternion(base), e).multiply(_qy.copy(base).multiply(R[upName].q));
+  setBone(Mo, upName, parent, _qx);
+  // lower: carried rigidly by the upper, then aimed along f
+  _qy.copy(_qx).multiply(_qz.copy(R[upName].q).invert());
+  _qz.setFromUnitVectors(_mv[3].copy(Mo.dRest[loName]).applyQuaternion(_qy), f).multiply(_qy).multiply(R[loName].q);
+  // forearm takes half of any wrist twist, so the skin doesn't candy-wrap at the wrist
+  if (adj && adj.twist) _qz.premultiply(_qw.setFromAxisAngle(f, adj.twist * 0.5));
+  setBone(Mo, loName, upName, _qz);
+  if (endName) {
+    _qy.copy(_qz).multiply(_qx.copy(R[loName].q).invert()).multiply(R[endName].q);
+    if (adj) { if (adj.twist) _qy.premultiply(_qw.setFromAxisAngle(f, adj.twist * 0.5)); if (adj.bend) _qy.multiply(_qw.setFromEuler(_ew.set(adj.bend[0], adj.bend[1], adj.bend[2]))); }
+    setBone(Mo, endName, loName, _qy);
+  }
+}
+function driveModel(P, c, T) {
+  const Mo = P.model, B = Mo.bones, R = Mo.R;
+  const tq = _qt.setFromEuler(P.torso.rotation), hq = _qh.setFromEuler(P.head.rotation);
+  // hips sit on the log
+  B.Hips.position.copy(_mv[4].set(0, 0.49 + Mo.hipsAbove, R.Hips.p.z - R.LeftUpLeg.p.z)).applyMatrix4(Mo.hp);
+  setBone(Mo, 'Hips', null, R.Hips.q);
+  // spine shares the torso lean/twist
+  const sp = [['Spine', 0.35, 'Hips'], ['Spine1', 0.7, 'Spine'], ['Spine2', 1, 'Spine1']];
+  for (const [n, f, par] of sp) setBone(Mo, n, par, _qx.copy(_qI).slerp(tq, f).multiply(R[n].q));
+  setBone(Mo, 'Neck', 'Spine2', _qx.copy(tq).multiply(_qy.copy(_qI).slerp(hq, 0.35)).multiply(R.Neck.q));
+  setBone(Mo, 'Head', 'Neck', _qx.copy(tq).multiply(hq).multiply(R.Head.q));
+  for (const S of ['Left', 'Right']) setBone(Mo, S + 'Shoulder', 'Spine2', _qx.copy(tq).multiply(R[S + 'Shoulder'].q));
+  // arms
+  for (const [k, S] of [['l', 'Left'], ['r', 'Right']]) {
+    const arm = B[S + 'Arm']; arm.updateWorldMatrix(true, false);
+    const sh = _mv[4].setFromMatrixPosition(arm.matrixWorld).applyMatrix4(Mo.gInv);
+    const pole = _mv[5].copy(T.pole[k]).applyQuaternion(tq);
+    const e = _e3, f = _f3;
+    ikDirs(sh, P.arm[k].cur, Mo.armA, Mo.armB, pole, e, f);
+    chainTwo(Mo, S + 'Arm', S + 'ForeArm', S + 'Hand', S + 'Shoulder', tq, P.handAdj?.[k], e, f);
+  }
+  // legs (hips don't rotate, so rest positions shifted by the hip move are exact)
+  const hipShift = _mv[4].set(0, 0.49 + Mo.hipsAbove, R.Hips.p.z - R.LeftUpLeg.p.z).sub(R.Hips.p);
+  for (const [k, S] of [['l', 'Left'], ['r', 'Right']]) {
+    const hip = _mv[5].copy(R[S + 'UpLeg'].p).add(hipShift);
+    const tgt = _b2.copy(P.leg[k].cur); tgt.y = Mo.ankleY + (tgt.y - 0.095);
+    const e = _e3, f = _f3;
+    ikDirs(hip, tgt, Mo.legA, Mo.legB, _b1.set(0, 0.5, 1), e, f);
+    chainTwo(Mo, S + 'UpLeg', S + 'Leg', null, 'Hips', _qI, null, e, f);
+    _qx.setFromAxisAngle(AX_X, k === 'r' ? -0.4 * c.tap : 0).multiply(R[S + 'Foot'].q);
+    setBone(Mo, S + 'Foot', S + 'Leg', _qx);
+  }
+  B.Head.updateWorldMatrix(true, false);
+  Mo.headC.setFromMatrixPosition(B.Head.matrixWorld).applyMatrix4(Mo.gInv).add(_mv[4].set(0, 0.1, 0.02).applyQuaternion(_qx.copy(tq).multiply(hq)));
+}
+
+/* ---------------- camp builders ---------------- */
+let camp = null;
+function ground(G, color, amp) {
+  const geo = new THREE.PlaneGeometry(700, 700, 100, 100); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), k = clamp((Math.hypot(x, z) - 9) / 40, 0, 1);
+    p.setY(i, ((Math.sin(x * 0.045) + Math.sin(z * 0.06 + 1.3) + Math.sin((x + z) * 0.09) * 0.5) * amp + (Math.random() - 0.5) * 0.4) * k);
+  }
+  geo.computeVertexNormals();
+  const gm = new THREE.Mesh(geo, M(color, { roughness: 1 })); gm.userData.receiveOnly = true; G.add(gm);
+}
+function scatter(G, n, rMin, rMax, make) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r = rnd(rMin, rMax), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x + 6.5, z - 1.5) < 3.5 || Math.hypot(x + 6, z + 4.5) < 4) continue;
+    const m = make(); m.position.x = x; m.position.z = z; m.rotation.y = rnd(0, 6.28); G.add(m);
+  }
+}
+function saguaro(m, h) {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, h, 3, 8), m); t.position.y = h / 2 + 0.1; g.add(t);
+  const n = 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < n; i++) {
+    const s = i ? -1 : 1, y = rnd(h * 0.35, h * 0.6), up = rnd(0.6, 1.2);
+    const a1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.4, 3, 6), m); a1.rotation.z = Math.PI / 2; a1.position.set(s * 0.4, y, 0); g.add(a1);
+    const a2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, up, 3, 6), m); a2.position.set(s * 0.62, y + up / 2, 0); g.add(a2);
+  }
+  return g;
+}
+function wagon() {
+  const g = new THREE.Group(), wood = M(0x5b3b22), cloth = M(0xe2d6bc, { side: THREE.DoubleSide });
+  const bed = box(1.3, 0.4, 2.8, wood); bed.position.y = 0.85; g.add(bed);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 2.5, 12, 1, true, -Math.PI / 2, Math.PI), cloth);
+  top.rotation.x = -Math.PI / 2; top.position.y = 1.05; g.add(top);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 6, 16), M(0x3e2a18)); w.rotation.y = Math.PI / 2; w.position.set(sx * 0.72, 0.45, sz * 0.95); g.add(w);
+    for (let k = 0; k < 4; k++) { const sp = box(0.03, 0.8, 0.04, 0x3e2a18); sp.rotation.x = k * Math.PI / 4; sp.position.copy(w.position); g.add(sp); }
+  }
+  const tongue = box(0.08, 0.08, 1.6, wood); tongue.position.set(0, 0.5, 2.1); tongue.rotation.x = 0.25; g.add(tongue);
+  return g;
+}
+function iglu() {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d');
+  c.fillStyle = '#eef4f9'; c.fillRect(0, 0, 512, 256); c.strokeStyle = 'rgba(120,150,175,.55)'; c.lineWidth = 3;
+  for (let r = 0; r < 10; r++) {
+    const y = r * 25.6; c.beginPath(); c.moveTo(0, y); c.lineTo(512, y); c.stroke();
+    for (let x = (r % 2) * 32; x < 512; x += 64) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 25.6); c.stroke(); }
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(3, 1);
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 });
+  const g = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m); g.add(dome);
+  const tun = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.5, 14, 1, false, -Math.PI / 2, Math.PI), m);
+  tun.rotation.x = -Math.PI / 2; tun.position.set(0, 0, 2.2); g.add(tun);
+  const door = new THREE.Mesh(new THREE.CircleGeometry(0.55, 14, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x0b1018 }));
+  door.position.set(0, 0, 2.96); g.add(door);
+  return g;
+}
+function sled() {
+  const g = new THREE.Group(), w = M(0x8b6b48);
+  for (const s of [-1, 1]) { const r = box(0.06, 0.1, 2.3, w); r.position.set(s * 0.4, 0.05, 0); g.add(r); const tip = box(0.06, 0.1, 0.35, w); tip.position.set(s * 0.4, 0.15, 1.2); tip.rotation.x = -0.6; g.add(tip); }
+  for (let i = 0; i < 8; i++) { const sl = box(0.9, 0.03, 0.13, w); sl.position.set(0, 0.2, -0.95 + i * 0.26); g.add(sl); }
+  for (const s of [-1, 1]) { const u = box(0.05, 0.6, 0.05, w); u.position.set(s * 0.4, 0.45, -1.1); g.add(u); }
+  const bar = box(0.9, 0.05, 0.05, w); bar.position.set(0, 0.75, -1.1); g.add(bar);
+  const load = box(0.7, 0.3, 0.9, M(0x5e6b78)); load.position.set(0, 0.36, -0.2); g.add(load);
+  return g;
+}
+const auroraU = { uTime: { value: 0 }, uO: { value: 1 } };
+function aurora(G) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: auroraU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform float uTime,uO; varying vec2 vUv;
+      float h(float x){return fract(sin(x*127.1)*43758.5453);}
+      float n(float x){float i=floor(x),f=fract(x);return mix(h(i),h(i+1.0),f*f*(3.0-2.0*f));}
+      void main(){ float x=vUv.x*7.0; float band=n(x*1.3+uTime*0.04)*0.6+n(x*3.1-uTime*0.07)*0.4;
+        float rays=0.55+0.45*n(vUv.x*70.0+uTime*0.25); float y=vUv.y; float base=0.08+0.22*n(x*0.6+uTime*0.03);
+        float cur=smoothstep(base,base+0.07,y)*(1.0-smoothstep(base+0.08,1.0,y));
+        vec3 c=mix(vec3(0.15,1.0,0.55),vec3(0.55,0.3,1.0),smoothstep(0.35,0.95,y));
+        float a=cur*band*rays*uO*smoothstep(0.0,0.15,vUv.x)*smoothstep(1.0,0.85,vUv.x)*0.9;
+        gl_FragColor=vec4(c*a,a); }`
+  });
+  for (const [a, r, y] of [[-1.95, 230, 70], [-0.9, 260, 95]]) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 90, 48, 1, true, a, 1.5), mat);
+    m.position.y = y; G.add(m);
+  }
+}
+const snowU = { uTime: { value: 0 }, uScale: { value: 500 } };
+function snowfall(G) {
+  const n = 900, p = new Float32Array(n * 3), s = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p[i * 3] = rnd(-25, 25); p[i * 3 + 1] = rnd(0, 14); p[i * 3 + 2] = rnd(-25, 25); s[i] = Math.random(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(s, 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: snowU, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uTime,uScale; attribute float aSeed; varying float vA;
+      void main(){ vec3 p=position; p.y=mod(p.y-uTime*(0.3+aSeed*0.35),14.0)-0.5;
+        p.x+=sin(uTime*0.5+aSeed*30.0)*0.4; p.z+=cos(uTime*0.4+aSeed*17.0)*0.4;
+        vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=max(1.0,0.045*uScale/-mv.z); vA=smoothstep(40.0,4.0,-mv.z);
+        gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard; float a=vA*smoothstep(0.5,0.15,d)*0.75; gl_FragColor=vec4(vec3(0.92,0.95,1.0),a); }`
+  });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; G.add(pts);
+}
+function potModel(kind) {
+  const g = new THREE.Group();
+  if (kind === 'cowboy') {
+    const enamel = M(0x2f4c6a, { roughness: 0.45 });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.125, 0.26, 12), enamel); b.position.y = 0.13; g.add(b);
+    const lid = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.05, 12), enamel); lid.position.y = 0.285; g.add(lid);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), M(0xc9d6dc, { roughness: 0.2 })); knob.position.y = 0.32; g.add(knob);
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.03, 0.15, 6), enamel); sp.position.set(0.12, 0.17, 0); sp.rotation.z = -0.7; g.add(sp);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 5, 12, Math.PI), enamel); h.rotation.z = Math.PI / 2; h.position.set(-0.11, 0.15, 0); g.add(h);
+  } else {
+    const metal = M(0x9aa4ad, { roughness: 0.35, metalness: 0.6 });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), metal); b.scale.y = 0.8; b.position.y = 0.11; g.add(b);
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.03, 0.16, 6), metal); sp.position.set(0.14, 0.15, 0); sp.rotation.z = -0.9; g.add(sp);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 5, 14, Math.PI), M(0x222222)); h.position.y = 0.2; g.add(h);
+  }
+  return g;
+}
+const steamU = { uTime: { value: 0 }, uScale: { value: 500 }, uO: { value: 0 } };
+function steam() {
+  const m = new THREE.ShaderMaterial({
+    uniforms: steamU, transparent: true, depthWrite: false,
+    vertexShader: `uniform float uTime,uScale; attribute float aSeed; varying float vL;
+      void main(){ float life=fract(uTime*0.45+aSeed); vL=life; vec3 p=vec3(position.x+sin(uTime+aSeed*9.0)*0.05*life, 0.3+life*0.55, position.z+life*0.08);
+        vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=(0.05+life*0.14)*uScale/-mv.z; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform float uO; varying float vL; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,d)*(1.0-vL)*0.22*uO; gl_FragColor=vec4(vec3(0.9),a); }`
+  });
+  const p = new THREE.Points(seedGeo(28, 0.03), m); p.frustumCulled = false; return p;
+}
+
+function buildCamp(kind) {
+  if (camp) {
+    scene.remove(camp.G);
+    const cached = new Set(matCache.values());
+    camp.G.traverse(o => { o.geometry?.dispose(); if (o.material && !cached.has(o.material)) o.material.dispose?.(); });
+  }
+  const G = new THREE.Group(); scene.add(G);
+  const c = { G, kind };
+  const th = THEMES[kind];
+  stoneList.forEach(s => { if (!s.userData.rock) s.material.color.setHex(th.stones); });
+  if (kind === 'cowboy') {
+    ground(G, 0x8a6240, 1.4);
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 + rnd(-0.2, 0.2), r = rnd(120, 200), w = rnd(10, 28), h = rnd(12, 30);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w * 1.35, h, 7), M(0x6e3b28)); m.position.set(Math.cos(a) * r, h / 2 - 5, Math.sin(a) * r);
+      m.scale.z = rnd(0.5, 1.2); m.rotation.y = rnd(0, 3); G.add(m);
+    }
+    scatter(G, 12, 10, 50, () => saguaro(M(0x46633a), rnd(2.2, 4.5)));
+    scatter(G, 50, 4.5, 45, () => { const b = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.2, 0.5), 0), M(0x5f6c44)); b.position.y = 0.1; b.scale.y = 0.6; return b; });
+    scatter(G, ROCKS ? 32 : 25, 4.5, 45, () => { if (ROCKS) { const r = rockMesh(rnd(0.3, 1.3) * (Math.random() < 0.15 ? 2.2 : 1)); r.position.y = -0.05; return r; } const b = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.15, 0.6), 0), M(0x7a5a44)); b.position.y = 0.05; b.scale.y = 0.55; return b; });
+    const w = wagon(); w.position.set(-6.5, 0, 1.5); w.rotation.y = 0.5; G.add(w);
+    const roll = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.2, 4, 8), M(0x7d2f2a)); roll.rotation.z = Math.PI / 2; roll.rotation.y = 0.4; roll.position.set(-2.8, 0.17, 1.0); G.add(roll);
+  } else {
+    ground(G, 0xe3edf5, 1.0);
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2 + rnd(-0.2, 0.2), r = rnd(140, 220);
+      const m = new THREE.Mesh(new THREE.ConeGeometry(rnd(20, 42), rnd(25, 65), 5), M(0xd3e2ee)); m.position.set(Math.cos(a) * r, 8, Math.sin(a) * r); m.rotation.y = rnd(0, 3); G.add(m);
+    }
+    scatter(G, 30, 4.5, 40, () => { const b = new THREE.Mesh(new THREE.SphereGeometry(rnd(0.4, 1.1), 8, 5), M(0xe9f1f7)); b.scale.y = 0.3; return b; });
+    if (ROCKS) scatter(G, 18, 5, 40, () => { const r = rockMesh(rnd(0.4, 1.4)); r.position.y = -0.12; return r; });
+    if (TREES) {
+      // copies of the grove, turned and spread around a clearing so the forest doesn't visibly repeat
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + rnd(-0.2, 0.2), r = rnd(44, 52), gr = TREES.clone(true);
+        gr.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); gr.rotation.y = rnd(0, Math.PI * 2); gr.scale.setScalar(rnd(0.9, 1.15));
+        G.add(gr);
+      }
+      const far = TREES.clone(true); far.position.set(0, 0, -95); far.scale.setScalar(1.4); G.add(far);
+    } else {
+      scatter(G, 45, 8, 70, () => { const b = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.3, 1.4), 0), M(0xbcd7e8, { roughness: 0.5 })); b.position.y = rnd(0, 0.3); b.rotation.set(rnd(0, 1), 0, rnd(0, 1)); return b; });
+    }
+    const sl = sled(); sl.position.set(4.8, 0, -3.4); sl.rotation.y = -0.9; G.add(sl);
+    aurora(G); snowfall(G);
+  }
+  // people
+  const cb = kind === 'cowboy' || !!COWBOY; // the cowboys (and their guitar) sit at every camp when the model is available
+  const mus = makePerson(cb
+    ? { coat: 0x8a5a3a, vest: 0x3b2a20, pants: 0x34465f, boots: 0x3a2516, skin: 0xc79a78, hair: 0x3a2618, hat: 'cowboy', hatC: 0x6b4a2a, scarf: 0x9a2b24, belt: 0x2a1a10 }
+    : { coat: 0xb08a5e, pants: 0x4a3a2c, boots: 0x6a5038, skin: 0xb98668, hat: 'hood', parka: true, fur: 0xece4d6, mitt: 0x6a5038 });
+  faceFire(mus.g, MUS_POS); G.add(mus.g);
+  const useModel = cb && COWBOY;
+  if (useModel) attachModel(mus, VARIANTS.musician);
+  mus.kind = cb ? 'cowboy' : kind; mus.listens = false; mus.role = musicianRole; mus.post = musicianPost; mus.handRate = { r: 22, l: 10 };
+  mus.actions = ['lookAround', 'lookStars', 'scratchNeck', 'stretch', 'adjustHat']; mus.handsBusy = cx => cx.play > 0.1; mus.calm = [10, 25];
+  if (cb && GUITAR && COWBOY) mus.handAdj = { l: { twist: -1.6, bend: [0, 0, -0.5] } };
+  if (cb) {
+    let gt = makeGuitar();
+    if (gt) { gt.position.set(-0.1, 0.18, 0.24); gt.rotation.set(-0.3, 0.2, 0.32); }
+    else { gt = guitar(); gt.position.set(-0.03, 0.15, 0.2); gt.rotation.set(-0.15, 0.1, 0.3); gt.scale.setScalar(0.85); gt.userData.anchors = { strum: [0.14, 0.085], neck: [0.56, -0.05, 0.01], look: 0.45 }; }
+    mus.pelvis.add(gt); mus.inst = gt;
+  }
+  else {
+    const d = drum(); mus.g.add(d); mus.inst = d;
+    const bt = new THREE.Group(); const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.015, 0.36, 6), PM(0x6b4a2a)); stick.rotation.x = Math.PI / 2; stick.position.z = 0.12; bt.add(stick); mus.g.add(bt); mus.beater = bt;
+  }
+  const fr = makePerson(cb
+    ? { coat: 0x55604a, pants: 0x4a3c30, boots: 0x2e2016, skin: 0xa77455, hair: 0x1e1410, hat: 'cowboy', hatC: 0x1e1a18, belt: 0x2a1a10, seat: 0x4e3622 }
+    : { coat: 0x2f526f, pants: 0x2b3540, boots: 0x3a2a1c, skin: 0xa6765c, hat: 'hood', parka: true, fur: 0xd9cfc0, mitt: 0x2b3540, seat: 0x8d8173 });
+  faceFire(fr.g, FRIEND_POS); G.add(fr.g);
+  if (useModel) attachModel(fr, VARIANTS.friend);
+  fr.postures = ['forward', 'upright', 'back', 'knee']; fr.st.posture = 'forward';
+  fr.actions = ['scratchHead', 'scratchNeck', 'rubHands', 'stretch', 'lookStars', 'lookAround', 'adjustHat', 'rubKnee', 'tapKnee', 'footTap', 'footTap'];
+  c.friend = fr;
+  const tk = makePerson(cb
+    ? { coat: 0x6a5640, vest: 0x2e2620, pants: 0x4b3f33, boots: 0x2a1c12, skin: 0xb48466, hair: 0x8a8580, beard: 0x9a958e, hat: 'cowboy', hatC: 0x9a9180, scarf: 0x2f4f6f, belt: 0x2a1a10, seat: 0x5a3e28 }
+    : { coat: 0x5a463a, pants: 0x3a2e24, boots: 0x5a4430, skin: 0xa87860, hat: 'hood', parka: true, fur: 0xe4dccd, mitt: 0x5a4430, seat: 0x8d8173 });
+  faceFire(tk.g, TALK_POS); G.add(tk.g);
+  if (useModel) attachModel(tk, VARIANTS.oldtimer);
+  tk.isTalker = true; tk.role = talkerRole; tk.post = talkerPost; tk.onlyHand = 'r';
+  tk.postures = ['upright', 'forward', 'knee']; tk.calm = [10, 26];
+  tk.actions = ['sip', 'sip', 'scratchHead', 'scratchNeck', 'lookStars', 'lookAround', 'adjustHat', 'rubKnee', 'tapKnee', 'footTap'];
+  tk.mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.1, 12), PM(cb ? 0x3a5a7a : 0x8a3a2a, { roughness: 0.5 })); tk.g.add(tk.mug);
+  c.talker = tk;
+  c.people = [mus, fr, tk];
+  // woodpile
+  const slots = [[4, 0.09], [3, 0.245], [2, 0.4], [1, 0.555]];
+  let pile;
+  if (LOGS) {
+    pile = new THREE.Group(); c.pileSlots = [];
+    for (const [cnt, y] of slots) for (let i = 0; i < cnt; i++) {
+      const l = logMesh('short', 0.17, rnd(0.62, 0.72)); l.position.set((i - (cnt - 1) / 2) * 0.18, y, rnd(-0.04, 0.04)); l.rotation.set(0, rnd(-0.08, 0.08), rnd(0, 6.28));
+      pile.add(l); c.pileSlots.push(l);
+    }
+  } else {
+    const logGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.75, 7); logGeo.rotateX(Math.PI / 2);
+    pile = new THREE.InstancedMesh(logGeo, M(th.woodC), WOOD_MAX); let n = 0; const mtx = new THREE.Matrix4();
+    for (const [cnt, y] of slots) for (let i = 0; i < cnt; i++) { mtx.makeRotationY(rnd(-0.08, 0.08)); mtx.setPosition((i - (cnt - 1) / 2) * 0.18, y, rnd(-0.04, 0.04)); pile.setMatrixAt(n++, mtx); }
+  }
+  faceFire(pile, WOOD_POS); G.add(pile); c.pile = pile;
+  // pot
+  const pot = KETTLE ? new THREE.Group().add(KETTLE.clone(true)) : potModel(kind); pot.position.copy(POT_POS); pot.rotation.y = 0.6; G.add(pot);
+  if (KETTLE) { pot.scale.setScalar(1.35); pot.position.y = 0.12; }
+  const st = steam(); pot.add(st); c.pot = pot;
+  if (KETTLE) st.position.set(0.1, -0.16, 0);
+  camp = c;
+  applyShadows(G);
+  document.body.dataset.camp = kind;
+  $('talkName').textContent = th.talker;
+  if (ctx) buildCampAudio();
+  updateUI();
+}
+
+/* ---------------- sky & time of day ---------------- */
+let dayF = 0;
+function computeDay() {
+  if (state.sky === 'night') return 0;
+  if (state.sky === 'dusk') return 0.33;
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+  const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  const len = 12 + 3.6 * Math.cos(2 * Math.PI * (doy - 172) / 365);
+  const rise = 12.2 - len / 2;
+  let e = (h - rise) / len; e = (e >= 0 && e <= 1) ? Math.sin(e * Math.PI) : -Math.min(Math.abs(e), Math.abs(e - 1)) * 3;
+  return clamp((e + 0.12) / 0.5, 0, 1);
+}
+const cA = new THREE.Color(), cB = new THREE.Color();
+function mixCol(out, key, f) {
+  const th = T();
+  if (f < 0.5) { cA.setHex(th.night[key]); cB.setHex(th.dusk[key]); out.copy(cA).lerp(cB, f * 2); }
+  else { cA.setHex(th.dusk[key]); cB.setHex(th.day[key]); out.copy(cA).lerp(cB, (f - 0.5) * 2); }
+}
+function applySky() {
+  dayF = computeDay();
+  mixCol(skyMat.uniforms.uTop.value, 'top', dayF);
+  mixCol(skyMat.uniforms.uHor.value, 'hor', dayF);
+  scene.fog.color.copy(skyMat.uniforms.uHor.value).multiplyScalar(dayF > 0.5 ? 0.95 : 0.8);
+  const night = 1 - clamp(dayF * 2.2, 0, 1);
+  stars.forEach(s => s.material.opacity = night * 0.95);
+  moon.material.opacity = night; moon.visible = night > 0.02;
+  hemi.intensity = 0.22 + dayF * 1.2;
+  moonL.intensity = 0.4 * night;
+  sunL.intensity = clamp(dayF * 2 - 0.6, 0, 1) * 2.2;
+  auroraU.uO.value = night;
+  if (typeof bloomPass !== 'undefined') bloomPass.threshold = 1.6 + dayF * 3;
+  smokeU.uCol.value.setRGB(0.06 + dayF * 0.25, 0.07 + dayF * 0.25, 0.095 + dayF * 0.25);
+}
+
+/* ---------------- simulation ---------------- */
+const fireI = () => clamp((state.fuel - FLOOR) / 0.85, 0, 1.3) + state.flare * 0.45;
+function addLog(who, live) {
+  if (state.wood <= 0) { live && toast('The woodpile is empty.'); return; }
+  state.wood--; state.burned++; state.fuel = Math.min(1.25, state.fuel + 0.32); state.flare = Math.min(1, state.flare + 0.15);
+  if (live) { sfx.log(); if (who === 'friend') { friendDo('toss'); toast('Your friend put another log on.'); } }
+}
+function addKindling(live) {
+  state.fuel = Math.min(1.25, state.fuel + 0.1); state.flare = Math.min(1, state.flare + 0.8);
+  live && sfx.kindle();
+}
+function potOn(who, live) {
+  const k = state.kettle; if (k.s !== 'idle') return;
+  k.s = 'heating'; k.heat = 0; k.t = 0;
+  if (live && who === 'friend') { friendDo('reach'); toast(`Your friend put the ${T().pot.toLowerCase()} on.`); }
+}
+function pour(who, live) {
+  const k = state.kettle; if (k.s !== 'ready') return;
+  k.s = 'idle'; k.heat = 0; k.idle = 0; state.cups++;
+  if (live) { sfx.pour(); if (who === 'friend') { friendDo('reach'); toast(`Your friend poured the ${T().drink}.`); } }
+}
+function sim(dt, live) {
+  const S = state;
+  S.fuel = Math.max(FLOOR, S.fuel - dt * BURN * (0.7 + 0.6 * Math.min(S.fuel, 1.2)));
+  S.flare = Math.max(0, S.flare - dt / 35);
+  if (S.auto.fire && S.fuel < 0.32 && S.wood > 0) { S.autoFireT += dt; if (S.autoFireT > 12) { S.autoFireT = 0; addLog('friend', live); } } else S.autoFireT = 0;
+  if (S.auto.wood && S.wood < WOOD_MAX) { S.woodT += dt; if (S.woodT > 200) { S.woodT = 0; S.wood++; } }
+  if (S.gather > 0) { S.gather -= dt; if (S.gather <= 0) { S.gather = 0; S.wood = Math.min(WOOD_MAX, S.wood + 4); live && toast('Woodpile restocked.'); } }
+  const k = S.kettle;
+  if (k.s === 'heating') {
+    k.heat += dt / (150 / (0.35 + Math.min(fireI(), 1.2)));
+    if (k.heat >= 1) { k.heat = 1; k.s = 'ready'; k.t = 0; }
+  } else if (k.s === 'ready') {
+    k.t += dt;
+    if (S.auto.pot && k.t > 25) pour('friend', live);
+    else if (k.t > 180) { k.s = 'idle'; k.heat = 0; k.idle = 0; live && toast(`The ${T().pot.toLowerCase()} boiled dry. No harm done.`); }
+  } else {
+    k.idle += dt; if (S.auto.pot && k.idle > 600) potOn('friend', live);
+  }
+}
+// catch up on time away
+{
+  let away = clamp((Date.now() - state.savedAt) / 1000, 0, 12 * 3600);
+  while (away > 0) { const d = Math.min(10, away); sim(d, false); away -= d; }
+}
+let lastSim = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(5, (now - lastSim) / 1000); lastSim = now;
+  sim(dt, true); applySky(); updateUI(); chatterTick();
+}, 500);
+setInterval(save, 5000);
+addEventListener('beforeunload', save);
+addEventListener('pagehide', save);
+
+/* ---------------- audio ---------------- */
+let ctx = null, listener = null; const A = {};
+function panner(p) {
+  const n = ctx.createPanner();
+  n.panningModel = 'HRTF'; n.distanceModel = 'inverse'; n.refDistance = 1.5; n.rolloffFactor = 1.1; n.maxDistance = 400;
+  n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; return n;
+}
+function loopNoise() { const s = ctx.createBufferSource(); s.buffer = A.noise; s.loop = true; s.start(0, rnd(0, 3)); return s; }
+function filt(type, f, q = 0.7) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+function gainN(v = 0) { const g = ctx.createGain(); g.gain.value = v; return g; }
+function env(g, t, a, atk, dur) {
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + atk + dur);
+}
+function noiseHit(t, dest, type, f, q, amp, dur, atk = 0.002) {
+  const s = ctx.createBufferSource(); s.buffer = A.noise; const b = filt(type, f, q), g = gainN();
+  env(g, t, amp, atk, dur); s.connect(b).connect(g).connect(dest); s.start(t, rnd(0, Math.max(0, 3.9 - atk - dur - 0.05)), atk + dur + 0.05);
+  return { s, b, g };
+}
+function toneHit(t, dest, f0, f1, amp, dur, type = 'sine') {
+  const o = ctx.createOscillator(); o.type = type; const g = gainN();
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  env(g, t, amp, 0.004, dur); o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.05);
+  return o;
+}
+function tempPanner(pos, bus, life) {
+  const p = panner(pos); p.connect(A.bus[bus]); setTimeout(() => p.disconnect(), life * 1000 + 1500); return p;
+}
+
+function initAudio() {
+  listener = new THREE.AudioListener(); camera.add(listener); ctx = listener.context;
+  const out = listener.getInput();
+  const nb = ctx.createBuffer(2, ctx.sampleRate * 4, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = nb.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  A.noise = nb;
+  const ir = ctx.createBuffer(2, ctx.sampleRate * 2.4, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  const conv = ctx.createConvolver(); conv.buffer = ir; const wet = gainN(0.22); conv.connect(wet).connect(out);
+  A.bus = {};
+  for (const [k, send] of [['music', 0.2], ['fire', 0.15], ['nature', 0.25], ['critters', 0.7], ['voice', 0.12]]) {
+    const g = gainN(1); g.connect(out); const s = gainN(send); g.connect(s).connect(conv); A.bus[k] = g;
+  }
+  // fire bed
+  A.fireIn = gainN(1); A.fireIn.connect(panner(new THREE.Vector3(0, 0.35, 0))).connect(A.bus.fire);
+  A.rumbleG = gainN(0); loopNoise().connect(filt('lowpass', 360)).connect(A.rumbleG).connect(A.fireIn);
+  A.hissG = gainN(0); loopNoise().connect(filt('highpass', 3800)).connect(A.hissG).connect(A.fireIn);
+  // wind bed (stereo, not placed)
+  A.windBP = filt('bandpass', 480, 0.6); A.windG = gainN(0);
+  loopNoise().connect(A.windBP).connect(A.windG).connect(A.bus.nature);
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.06; const lg = gainN(260); lfo.connect(lg).connect(A.windBP.frequency); lfo.start();
+  const lfo2 = ctx.createOscillator(); lfo2.frequency.value = 0.023; A.windMod = gainN(0); lfo2.connect(A.windMod).connect(A.windG.gain); lfo2.start();
+  // pot
+  A.potIn = gainN(1); A.potIn.connect(panner(POT_POS.clone().setY(0.4))).connect(A.bus.fire);
+  A.whistle = ctx.createOscillator(); A.whistle.frequency.value = 1850; A.whistleG = gainN(0);
+  const vib = ctx.createOscillator(); vib.frequency.value = 5.5; const vg = gainN(18); vib.connect(vg).connect(A.whistle.frequency); vib.start();
+  A.whistle.connect(A.whistleG).connect(A.potIn); A.whistle.start();
+  A.steamG = gainN(0); loopNoise().connect(filt('highpass', 2600)).connect(A.steamG).connect(A.potIn);
+  A.woodIn = gainN(1); A.woodIn.connect(panner(WOOD_POS.clone().setY(0.5))).connect(A.bus.fire);
+  // music
+  A.musicIn = gainN(1);
+  A.spatialG = gainN(1); A.directG = gainN(0);
+  A.musicIn.connect(A.spatialG).connect(panner(MUS_POS.clone().add(new THREE.Vector3(0, 0.75, 0)))).connect(A.bus.music);
+  A.musicIn.connect(A.directG).connect(A.bus.music);
+  A.an = ctx.createAnalyser(); A.an.fftSize = 1024; A.anBuf = new Float32Array(A.an.fftSize); A.musicIn.connect(A.an);
+  // old-timer's voice: warmed up a touch and placed at his head
+  A.voiceIn = gainN(1.4); A.vAn = ctx.createAnalyser(); A.vAn.fftSize = 512; A.vBuf = new Float32Array(512);
+  const warm = ctx.createBiquadFilter(); warm.type = 'lowshelf'; warm.frequency.value = 180; warm.gain.value = 3;
+  A.voiceIn.connect(warm); warm.connect(A.vAn); warm.connect(panner(TALK_POS.clone().setY(1.0))).connect(A.bus.voice);
+  A.guitarBus = gainN(1); A.guitarBus.connect(filt('lowpass', 4200)).connect(A.musicIn);
+  A.next = { pop: 0, critter: ctx.currentTime + rnd(25, 60), owl: ctx.currentTime + rnd(40, 90), crack: ctx.currentTime + rnd(20, 50), chop: 0, blip: 0, beat: 0 };
+  A.step = 0; A.ks = new Map();
+  applyMix();
+  buildCampAudio();
+  setInterval(schedule, 150);
+}
+function buildCampAudio() {
+  (A.crickets || []).forEach(c => c.p.disconnect());
+  A.crickets = state.camp === 'cowboy'
+    ? [[9, 0.2, -6], [-10, 0.2, 4], [5, 0.2, 11]].map(([x, y, z], i) => {
+        const p = panner(new THREE.Vector3(x, y, z)); p.connect(A.bus.nature);
+        return { p, next: ctx.currentTime + rnd(0, 1), per: rnd(0.75, 1.05), f: 4300 + i * 260 };
+      })
+    : [];
+  const w = T().wind;
+  $('talkName').textContent = T().talker;
+  A.windG.gain.setTargetAtTime(w, ctx.currentTime, 2); A.windMod.gain.setTargetAtTime(w * 0.7, ctx.currentTime, 2);
+}
+function applyMix(tc = 0.05) {
+  if (!ctx) return;
+  const m = state.mix, t = ctx.currentTime;
+  listener.setMasterVolume(m.master);
+  for (const k of ['music', 'fire', 'nature', 'critters', 'voice']) A.bus[k].gain.setTargetAtTime(m[k] * m[k] * 1.4, t, tc);
+  A.spatialG.gain.setTargetAtTime(m.spatial * 1.9, t, 0.05);
+  A.directG.gain.setTargetAtTime((1 - m.spatial) * 0.9, t, 0.05);
+}
+
+const sfx = {
+  log() { if (!ctx) return; const t = ctx.currentTime + 0.02; toneHit(t, A.fireIn, 120, 55, 0.6, 0.3); noiseHit(t, A.fireIn, 'lowpass', 700, 0.7, 0.5, 0.2); for (let i = 0; i < 6; i++) pop(t + rnd(0.1, 1.2), 1); },
+  kindle() { if (!ctx) return; const t = ctx.currentTime + 0.02; noiseHit(t, A.fireIn, 'bandpass', 2500, 0.6, 0.25, 0.6, 0.15); for (let i = 0; i < 10; i++) pop(t + rnd(0.05, 1), 1); },
+  pour() { if (!ctx) return; const t = ctx.currentTime + 0.02; const h = noiseHit(t, A.potIn, 'bandpass', 900, 3, 0.18, 1.6, 0.15); h.b.frequency.linearRampToValueAtTime(1500, t + 1.6); },
+  chop(t) { toneHit(t, A.woodIn, 170, 85, 0.45, 0.14); noiseHit(t, A.woodIn, 'bandpass', 800, 2, 0.6, 0.07); noiseHit(t + 0.01, A.woodIn, 'bandpass', 3200, 2, 0.25, 0.03); }
+};
+function pop(t, I) {
+  const big = Math.random() < 0.04;
+  const amp = (big ? 0.8 : rnd(0.04, 0.38)) * (0.3 + 0.7 * Math.min(I, 1.2));
+  noiseHit(t, A.fireIn, 'bandpass', big ? rnd(600, 2000) : rnd(1200, 7000), rnd(0.7, 3), amp, big ? rnd(0.03, 0.07) : rnd(0.004, 0.025), 0.001);
+}
+function chirp(c, t, vol) {
+  const o = ctx.createOscillator(); o.frequency.value = c.f + rnd(-40, 40); const g = gainN(0);
+  for (let k = 0; k < 3; k++) { const s = t + k * 0.045; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.045 * vol, s + 0.005); g.gain.linearRampToValueAtTime(0, s + 0.024); }
+  o.connect(g).connect(c.p); o.start(t); o.stop(t + 0.16);
+}
+function howl(t, pos, base, len, bus = 'critters', yips = 0) {
+  const p = tempPanner(pos, bus, len + 4);
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o2.type = 'triangle';
+  const g = gainN(0), bp = filt('bandpass', base * 2, 0.8);
+  const vib = ctx.createOscillator(); vib.frequency.value = rnd(4.5, 6.5); const vg = gainN(base * 0.025);
+  vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency);
+  for (const o of [o1, o2]) {
+    o.frequency.setValueAtTime(base * 0.75, t); o.frequency.exponentialRampToValueAtTime(base * 1.5, t + 0.55);
+    o.frequency.setValueAtTime(base * 1.5, t + 0.55 + len); o.frequency.exponentialRampToValueAtTime(base * 0.85, t + 1.3 + len);
+    o.connect(bp); o.start(t); o.stop(t + 1.4 + len);
+  }
+  o2.detune.value = 8;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.35); g.gain.setValueAtTime(0.16, t + 0.6 + len); g.gain.linearRampToValueAtTime(0, t + 1.35 + len);
+  bp.connect(g).connect(p); vib.start(t); vib.stop(t + 1.4 + len);
+  for (let i = 0; i < yips; i++) { const ty = t + 1.5 + len + i * rnd(0.15, 0.3); toneHit(ty, p, base * 1.6, base * 2.3, 0.12, 0.12, 'triangle'); }
+}
+function hoot(t, pos) {
+  const p = tempPanner(pos, 'critters', 3);
+  [[0, 0.35], [0.6, 0.14], [0.8, 0.18], [1.45, 0.5]].forEach(([d, l]) => {
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(390, t + d); o.frequency.linearRampToValueAtTime(350, t + d + l);
+    const g = gainN(0); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.16, t + d + 0.05); g.gain.linearRampToValueAtTime(0, t + d + l);
+    o.connect(filt('lowpass', 900)).connect(g).connect(p); o.start(t + d); o.stop(t + d + l + 0.05);
+  });
+}
+function iceCrack(t, pos) {
+  const p = tempPanner(pos, 'nature', 3);
+  const h = noiseHit(t, p, 'lowpass', 3000, 1.5, 0.7, 0.9, 0.005); h.b.frequency.exponentialRampToValueAtTime(180, t + 0.8);
+  toneHit(t, p, 70, 38, 0.6, 1.0);
+  for (let i = 0; i < 5; i++) noiseHit(t + rnd(0.05, 0.6), p, 'bandpass', rnd(1500, 5000), 2, rnd(0.1, 0.3), 0.02, 0.001);
+}
+const farPos = (r0, r1, y = 1) => { const a = Math.random() * Math.PI * 2, r = rnd(r0, r1); return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); };
+
+/* demo guitar: Karplus-Strong */
+const CHORDS = [[43, 47, 50, 55, 59, 67], [40, 47, 52, 55, 59, 64], [48, 52, 55, 60, 64], [50, 57, 62, 66]];
+const PATTERN = { 0: ['D', 1], 2: ['D', 0.8], 3: ['U', 0.55], 5: ['U', 0.6], 6: ['D', 0.8], 7: ['U', 0.55] };
+function ksBuf(midi) {
+  if (A.ks.has(midi)) return A.ks.get(midi);
+  const sr = ctx.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12), N = Math.round(sr / f), n = Math.floor(sr * 2.8);
+  const buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0), ring = new Float32Array(N);
+  let prev = 0; for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; prev = prev * 0.5 + r * 0.5; ring[i] = prev; }
+  const decay = 0.9965 + Math.min(0.003, (60 - Math.min(midi, 60)) * 0.0001);
+  let idx = 0;
+  for (let i = 0; i < n; i++) { const a = ring[idx], b = ring[(idx + 1) % N]; d[i] = a * 0.6; ring[idx] = decay * 0.5 * (a + b); idx = (idx + 1) % N; }
+  A.ks.set(midi, buf); return buf;
+}
+function strum(t, chord, dir, vel) {
+  const notes = dir === 'D' ? chord : chord.slice(-4).reverse();
+  notes.forEach((m, i) => {
+    const s = ctx.createBufferSource(); s.buffer = ksBuf(m); const g = gainN(vel * rnd(0.8, 1) * 0.5);
+    s.connect(g).connect(A.guitarBus); s.start(t + i * (dir === 'D' ? 0.013 : 0.009)); s.stop(t + 2.8);
+  });
+}
+
+function schedule() {
+  if (!ctx) return;
+  const now = ctx.currentTime, until = now + 1.3, I = fireI();
+  A.rumbleG.gain.setTargetAtTime(0.04 + 0.3 * Math.min(I, 1.2), now, 0.6);
+  A.hissG.gain.setTargetAtTime(0.003 + 0.018 * Math.min(I, 1.2), now, 0.6);
+  const rate = 0.7 + I * 8 + state.flare * 12;
+  if (A.next.pop < now) A.next.pop = now + 0.05;
+  while (A.next.pop < until) { pop(A.next.pop, I); A.next.pop += -Math.log(1 - Math.random()) / rate; }
+  // crickets
+  const night = 1 - clamp(dayF * 1.6, 0, 0.85);
+  for (const c of A.crickets) {
+    if (c.next < now) c.next = now + 0.1;
+    while (c.next < until) { chirp(c, c.next, night); c.next += c.per + rnd(-0.04, 0.04); if (Math.random() < 0.025) c.next += rnd(3, 10); }
+  }
+  // wildlife
+  if (A.next.critter < until) {
+    const t = Math.max(A.next.critter, now + 0.05);
+    if (state.camp === 'cowboy') { const p = farPos(28, 45, 2); howl(t, p, rnd(420, 520), rnd(0.8, 1.6), 'critters', Math.floor(rnd(0, 4))); if (Math.random() < 0.4) howl(t + rnd(1, 2.5), p.clone().add(new THREE.Vector3(rnd(-6, 6), 0, rnd(-6, 6))), rnd(480, 580), rnd(0.6, 1.2), 'critters', 2); }
+    else { const p = farPos(35, 60, 1); const n = 1 + Math.floor(rnd(0, 3)); for (let i = 0; i < n; i++) howl(t + i * rnd(0.6, 1.4), p.clone().add(new THREE.Vector3(rnd(-4, 4), 0, rnd(-4, 4))), rnd(360, 470), rnd(1.4, 2.4)); }
+    A.next.critter = now + rnd(80, 220);
+  }
+  if (state.camp === 'cowboy' && A.next.owl < until) { if (night > 0.5) hoot(Math.max(A.next.owl, now + 0.05), farPos(12, 20, 4)); A.next.owl = now + rnd(60, 160); }
+  if (state.camp === 'arctic' && A.next.crack < until) { iceCrack(Math.max(A.next.crack, now + 0.05), farPos(30, 80, 0)); A.next.crack = now + rnd(45, 150); }
+  // chopping
+  if (state.gather > 0) { if (A.next.chop < now) A.next.chop = now + 0.05; while (A.next.chop < until) { sfx.chop(A.next.chop); A.next.chop += rnd(0.75, 0.95); } }
+  // pot
+  const k = state.kettle, ready = k.s === 'ready';
+  if (k.heat > 0.2 && k.s !== 'idle') {
+    const r = ready ? (state.camp === 'cowboy' ? 9 : 4) : k.heat * k.heat * 7;
+    if (A.next.blip < now) A.next.blip = now + 0.05;
+    while (A.next.blip < until) { const f = rnd(170, 420); toneHit(A.next.blip, A.potIn, f, f * 1.7, (ready ? 0.06 : 0.035) * k.heat, 0.035); A.next.blip += -Math.log(1 - Math.random()) / r; }
+  }
+  A.whistleG.gain.setTargetAtTime(ready && state.camp === 'arctic' ? 0.045 : 0, now, ready ? 1.2 : 0.15);
+  A.steamG.gain.setTargetAtTime(ready ? 0.03 : k.s === 'heating' ? 0.008 * k.heat : 0, now, 0.8);
+  // demo guitar
+  if (state.musicMode === 'demo') {
+    const eighth = 60 / 84 / 2;
+    if (A.next.beat < now) A.next.beat = now + 0.1;
+    while (A.next.beat < until) {
+      const pos = A.step % 8, pat = PATTERN[pos];
+      if (pat) strum(A.next.beat + (pos % 2 ? 0.02 : 0), CHORDS[Math.floor(A.step / 8) % 4], pat[0], pat[1]);
+      A.next.beat += eighth; A.step++;
+    }
+  }
+}
+
+/* ---------------- music sources ---------------- */
+function musicMsg(s) { $('mStatus').textContent = s; }
+function stopMusic() {
+  if (A.stream) { A.stream.getTracks().forEach(t => t.stop()); A.stream = null; }
+  if (A.src) { A.src.disconnect(); A.src = null; }
+  $('devSel').hidden = true;
+}
+function blockedMsg(e, what) {
+  if (e && e.name === 'NotAllowedError' && window.top !== window) return `${what} is blocked in this embedded view. Open the downloaded Campfire file in Chrome to use it.`;
+  if (e && e.name === 'NotAllowedError') return 'Sharing was cancelled or blocked.';
+  return `${what} isn't available here (${e?.message || 'unsupported'}).`;
+}
+function useStream(st, mode, label) {
+  stopMusic(); A.stream = st; A.src = ctx.createMediaStreamSource(st); A.src.connect(A.musicIn);
+  state.musicMode = mode; musicMsg(`Playing from: ${label}`); paintSegs();
+  const tr = st.getAudioTracks()[0]; tr.onended = () => { if (A.stream === st) { stopMusic(); state.musicMode = 'off'; musicMsg('Sharing stopped.'); paintSegs(); } };
+}
+async function startTab() {
+  if (!navigator.mediaDevices?.getDisplayMedia) { musicMsg('This browser can\u2019t share tab audio. Chrome or Edge on desktop can.'); return; }
+  try {
+    const st = await navigator.mediaDevices.getDisplayMedia({
+      video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: true },
+      selfBrowserSurface: 'exclude', systemAudio: 'include', preferCurrentTab: false
+    });
+    if (!st.getAudioTracks().length) { st.getTracks().forEach(t => t.stop()); musicMsg('No audio came through. When you pick the tab, keep \u201cAlso share tab audio\u201d switched on.'); return; }
+    st.getVideoTracks().forEach(t => t.stop());
+    useStream(st, 'tab', st.getAudioTracks()[0].label || 'shared tab');
+  } catch (e) { musicMsg(blockedMsg(e, 'Tab sharing')); }
+}
+async function startDevice(id) {
+  if (!navigator.mediaDevices?.getUserMedia) { musicMsg('Audio input isn\u2019t available in this browser.'); return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 } });
+    const tr = st.getAudioTracks()[0];
+    useStream(st, 'device', tr.label || 'audio input');
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    const sel = $('devSel'); sel.replaceChildren(...devs.map(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Input'; return o; }));
+    sel.value = tr.getSettings().deviceId || ''; sel.hidden = false;
+  } catch (e) { musicMsg(blockedMsg(e, 'Audio input')); }
+}
+function setMusic(m) {
+  if (!ctx) return;
+  if (m === 'tab') return startTab();
+  if (m === 'device') return startDevice();
+  stopMusic(); state.musicMode = m; A.step = 0;
+  musicMsg(m === 'demo' ? 'Playing: a little loop on the musician\u2019s instrument.' : 'Music off. The fire and the night carry on.');
+  paintSegs();
+}
+
+/* ---------------- chatter ---------------- */
+const LINES = {
+  cowboy: [
+    "Coffee's strong enough to float a horseshoe tonight. Just how I like it.",
+    "Wind's comin' round from the south. Means rain by Thursday, or my knee's a liar.",
+    "Had a mule once named Patience. Worst-named animal in three counties.",
+    "You hear that coyote? He's been singin' the same song since I was a boy. Never once got the words right.",
+    "Stars out here make a man feel small. In a good way, mostly.",
+    "Mesquite burns slow and smells like Sunday. Cottonwood burns fast and smells like regret.",
+    "Folks in town got a clock on every wall. Out here we got the moon, and she ain't been late once.",
+    "My granddad said a man's rich if he's got a dry bedroll and a friend who'll share his coffee. By that measure, we're doin' alright.",
+    "That fella with the guitar knows about four chords. Lucky for him, so does every song worth singin'.",
+    "Funny thing about a campfire. Everybody stares into it, and nobody ever gets bored.",
+    "Saw a shootin' star a minute ago. Didn't wish for nothin'. Got all I need right here.",
+    "If you're gonna worry, worry tomorrow. Tonight's already spoke for.",
+    "Horses are bedded down. Coffee's on. Ain't a thing in this world that can't wait till sunup.",
+    "You look like you been starin' at a screen all day. Rest your eyes on the fire a spell.",
+    "Quiet out here. Takes some gettin' used to. Then it takes some gettin' un-used to when you go back.",
+    "Ever notice the fire pops louder when somebody's tellin' a tall tale? I been watchin' it all night.",
+    "Rode with a fella who swore he could smell weather comin'. Turned out he could mostly just smell himself.",
+    "I've slept under a lot of roofs. None of 'em beat this one.",
+    "Busy day? Well. The desert don't care. That's the nice thing about it.",
+    "Lost my good hat in a river once. Kept the bad one. Been wearin' it twenty years.",
+    "Cactus wren built a nest in my saddlebag last spring. Let her keep it. Seemed she needed it more.",
+    "You can tell a lot about a person by how they treat a campfire. You're doin' fine."
+  ],
+  arctic: [
+    "The trees are cracking in the cold. Hear that? Frost gets right into the wood.",
+    "My grandmother could read the sky like a page. When the lights moved fast, she said wind was coming.",
+    "Spruce burns hot and talks a lot. Listen to it pop.",
+    "In the dark months, the stars keep the calendar. That bright one rises a little earlier each week.",
+    "Tea tastes better when your hands are cold. That is the only good thing about cold hands.",
+    "The wolves are singing tonight. Far off. They have their own fire to tend.",
+    "Snow that squeaks under your boots means it is colder than you think.",
+    "Sit closer to the fire. Out here, nobody is too proud to be warm.",
+    "The north teaches patience first. The weather does not care about anybody's schedule.",
+    "Listen. When it is this quiet, you can almost hear the snow land.",
+    "Good work today. Rest now. The forest will still be here tomorrow.",
+    "My uncle said a full kettle is a kind of wealth. I think he was right.",
+    "You look like someone who works with screens. Rest your eyes on the fire for a while.",
+    "The lights are dancing slowly tonight. That means a calm morning.",
+    "When I was young, we told stories all winter long. A good story is warmer than a blanket.",
+    "Every time I think I've seen the sky do everything, it does something new."
+  ]
+};
+const CONTEXT = {
+  cowboy: { fire: "Fire's gettin' low, partner. Toss a log on when you get a minute.", pot: "Coffee's ready. Pour yourself a cup before it boils itself to tar.", wood: "Woodpile's lookin' thin. Might wanna chop a little before it gets late." },
+  arctic: { fire: "The fire is getting hungry. Give it a log when you can.", pot: "The kettle is singing. Tea is ready.", wood: "We are almost out of wood. Split a few more before it gets late." }
+};
+const SPEECH = 'speechSynthesis' in window;
+let voices = [];
+const talk = { on: false, queue: [], idx: 0, nod: 0, gen: 0, next: Infinity, recent: [] };
+function voiceScore(v) {
+  return (/^en/i.test(v.lang) ? 100 : 0) + (/en-US/i.test(v.lang) ? 5 : 0)
+    + (/(guy|davis|christopher|eric|roger|steffan|tony|andrew|brian|david|mark|george|daniel|fred|ralph|rocko|grandpa|aaron|evan|tom|alex|male)/i.test(v.name) ? 40 : 0)
+    + (/(natural|online|neural|premium|enhanced)/i.test(v.name) ? 20 : 0)
+    - (/(female|zira|samantha|aria|jenny|susan|hazel|karen|moira|tessa|victoria|libby|sonia|emma|ava|michelle|ana|allison|nicky|serena|kate|fiona)/i.test(v.name) ? 60 : 0);
+}
+function loadVoices() {
+  if (!SPEECH) return;
+  voices = speechSynthesis.getVoices().slice().sort((a, b) => voiceScore(b) - voiceScore(a));
+  const sel = $('voiceSel');
+  sel.replaceChildren(...voices.map(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = `${v.name} (${v.lang})`; return o; }));
+  if (!voices.some(v => v.name === state.chat.voice)) state.chat.voice = voices[0]?.name || '';
+  sel.value = state.chat.voice;
+}
+function chunks(text) {
+  const out = [], sents = text.replace(/\s+/g, ' ').trim().match(/[^.!?\u2026]+[.!?\u2026]+["'\u201d\u2019)\]]*|[^.!?\u2026]+$/g) || [];
+  let cur = '';
+  for (let s of sents) {
+    s = s.trim(); if (!s) continue;
+    while (s.length > 220) {
+      let cut = s.lastIndexOf(',', 220); if (cut < 80) cut = s.lastIndexOf(' ', 220); if (cut < 40) cut = 220;
+      if (cur) { out.push(cur); cur = ''; }
+      out.push(s.slice(0, cut + 1).trim()); s = s.slice(cut + 1).trim();
+    }
+    if (cur && cur.length < 40) cur += ' ' + s; else { if (cur) out.push(cur); cur = s; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+const drawl = s => s.replace(/\b(\w{2,})ing\b/g, "$1in'").replace(/\bgoing to\b/gi, 'gonna').replace(/\bwant to\b/gi, 'wanna').replace(/\bisn't\b/gi, "ain't");
+function showSub(text) {
+  if (!state.chat.captions) return;
+  const el = $('sub'); el.replaceChildren(Object.assign(document.createElement('b'), { textContent: T().talker }), document.createTextNode(text)); el.classList.add('on');
+}
+function hideSub() { $('sub').classList.remove('on'); }
+function talkStatus() {
+  $('sayStatus').textContent = talk.on ? (talk.queue.length > 1 ? `Reading ${Math.min(talk.idx + 1, talk.queue.length)} of ${talk.queue.length}` : 'Talking\u2026') : '';
+  $('talkLbl').textContent = talk.on ? 'Talking' : { off: 'Quiet', sometimes: 'Chats now and then', often: 'Chatty' }[state.chat.freq];
+}
+const chatGap = () => (state.chat.freq === 'often' ? rnd(90, 180) : rnd(240, 480)) * 1000;
+/* Kokoro: neural voice running in a worker, 100% on this computer */
+const KVOICES = [['am_michael', 'Michael (American)'], ['am_fenrir', 'Fenrir (American)'], ['am_puck', 'Puck (American)'], ['bm_george', 'George (British)'], ['bm_fable', 'Fable (British)'],
+  ['am_onyx', 'Onyx (American)'], ['am_echo', 'Echo (American)'], ['am_eric', 'Eric (American)'], ['am_liam', 'Liam (American)'], ['am_adam', 'Adam (American)'], ['am_santa', 'Santa (American)'], ['bm_lewis', 'Lewis (British)'], ['bm_daniel', 'Daniel (British)']];
+const KOKORO_URL = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
+const K = { state: 'idle', worker: null, reqs: new Map(), id: 0, device: '', pct: 0, err: '' };
+// Same engine code runs in a background worker, or in the page when a worker can't load (pages opened from disk)
+function engineFactory(KokoroTTS, post) {
+  let tts = null, ready, failed; const readyP = new Promise((r, f) => { ready = r; failed = f; }); readyP.catch(() => {});
+  return async m => {
+    if (m.type === 'load') {
+      try {
+        let device = 'wasm', dtype = 'q8';
+        const gpu = globalThis.navigator && globalThis.navigator.gpu;
+        if (m.gpu && gpu) { try { if (await gpu.requestAdapter()) { device = 'webgpu'; dtype = 'fp32'; } } catch (_) {} }
+        const files = {};
+        tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype, device, progress_callback: p => {
+          if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; let l = 0, t = 0; for (const k in files) { l += files[k][0]; t += files[k][1]; } post({ type: 'progress', loaded: l, total: t }); }
+        } });
+        await tts.generate('Ready.', { voice: m.voice });
+        ready(); post({ type: 'ready', device });
+      } catch (err) { failed(err); post({ type: 'error', error: String(err && err.message || err) }); }
+    }
+    if (m.type === 'gen') {
+      try { await readyP; const a = await tts.generate(m.text, { voice: m.voice, speed: m.speed }); const audio = a.audio; post({ type: 'audio', id: m.id, audio, sr: a.sampling_rate }, [audio.buffer]); }
+      catch (err) { post({ type: 'genError', id: m.id, error: String(err && err.message || err) }); }
+    }
+  };
+}
+const WORKER_SRC = `import { KokoroTTS } from '${KOKORO_URL}';
+const h = (${engineFactory.toString()})(KokoroTTS, (m, t) => self.postMessage(m, t || []));
+self.onmessage = e => h(e.data);`;
+function kStatusText() {
+  if (state.chat.engine !== 'kokoro') return 'Uses the voices built into your browser and computer.';
+  if (K.state === 'idle') return 'The natural voice loads when you sit down.';
+  if (K.state === 'loading') return K.pct ? `Downloading the natural voice: ${K.pct}% (one time only). He uses the browser voice until it’s ready.` : 'Starting the natural voice… He uses the browser voice until it’s ready.';
+  if (K.state === 'ready') return `Natural voice ready, running on your ${K.device === 'webgpu' ? 'graphics card' : 'processor'}. Nothing leaves this computer.`;
+  return `The natural voice couldn’t start here, so he’s using the browser voice. ${K.err}`;
+}
+function kPaint() {
+  const k = state.chat.engine === 'kokoro';
+  $('kStatus').textContent = kStatusText();
+  $('kVoiceSel').hidden = !k; $('kGpuRow').hidden = !k; $('voiceSel').hidden = k;
+  document.querySelectorAll('#engSeg button').forEach(b => b.classList.toggle('on', b.dataset.eng === state.chat.engine));
+}
+function kFail(msg) {
+  K.state = 'failed'; K.err = msg || '';
+  for (const [, r] of K.reqs) r.reject(new Error('voice engine unavailable')); K.reqs.clear();
+  try { K.worker?.terminate(); } catch (e) {}
+  K.worker = null; kPaint();
+}
+function kOnMsg(m) {
+  if (m.type === 'progress') { const p = Math.floor(m.loaded / m.total * 100); if (p !== K.pct) { K.pct = p; kPaint(); } }
+  else if (m.type === 'ready') { K.state = 'ready'; K.device = m.device; kPaint(); }
+  else if (m.type === 'error') kFail(window.top !== window && location.protocol !== 'file:' ? 'It works in the downloaded file opened in Chrome or Edge.' : `The one-time download from huggingface.co failed (${m.error.slice(0, 100)}). A work network or firewall may be blocking it.`);
+  else if (m.type === 'audio') {
+    const r = K.reqs.get(m.id); if (!r) return; K.reqs.delete(m.id);
+    const b = ctx.createBuffer(1, m.audio.length, m.sr); b.copyToChannel(m.audio, 0); r.resolve(b);
+  } else if (m.type === 'genError') { const r = K.reqs.get(m.id); if (r) { K.reqs.delete(m.id); r.reject(new Error(m.error)); } }
+}
+async function kStartInPage() {
+  K.inPage = true;
+  try {
+    const { KokoroTTS } = await import(KOKORO_URL);
+    const h = engineFactory(KokoroTTS, m => kOnMsg(m));
+    K.worker = { postMessage: m => h(m), terminate() {} };
+    K.worker.postMessage({ type: 'load', gpu: state.chat.gpu, voice: state.chat.kvoice });
+  } catch (e) {
+    kFail(window.top !== window && location.protocol !== 'file:' ? 'It works in the downloaded file opened in Chrome or Edge.' : `Couldn\u2019t load the voice library (${String(e && e.message || e).slice(0, 100)}). Check your internet connection.`);
+  }
+}
+function kInit() {
+  if (K.state === 'loading' || K.state === 'ready') return;
+  K.state = 'loading'; K.pct = 0; K.err = ''; K.inPage = false; kPaint();
+  let w = null;
+  try { w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })), { type: 'module' }); } catch (e) { w = null; }
+  if (!w) { kStartInPage(); return; }
+  K.worker = w; let heard = false;
+  w.onmessage = e => { heard = true; kOnMsg(e.data); };
+  w.onerror = e => {
+    e.preventDefault?.();
+    try { w.terminate(); } catch (_) {}
+    if (!heard && K.state === 'loading') kStartInPage();
+    else kFail('The voice engine stopped unexpectedly.');
+  };
+  w.postMessage({ type: 'load', gpu: state.chat.gpu, voice: state.chat.kvoice });
+}
+function kGen(text) {
+  return new Promise((resolve, reject) => {
+    if (!K.worker) { reject(new Error('no engine')); return; }
+    const id = ++K.id; K.reqs.set(id, { resolve, reject });
+    K.worker.postMessage({ type: 'gen', id, text, voice: state.chat.kvoice, speed: clamp(state.chat.rate / state.chat.depth, 0.5, 2) });
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function playBuf(buf) {
+  return new Promise(res => {
+    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = state.chat.depth; s.connect(A.voiceIn);
+    s.onended = () => { if (talk.src === s) talk.src = null; res(); };
+    talk.src = s; s.start(ctx.currentTime + 0.03);
+  });
+}
+async function kSpeak(gen) {
+  const bufs = [];
+  const pre = i => { if (i < talk.queue.length && !bufs[i]) bufs[i] = kGen(talk.queue[i]).catch(() => null); return bufs[i]; };
+  pre(0); pre(1);
+  while (gen === talk.gen && talk.idx < talk.queue.length) {
+    const i = talk.idx, buf = await pre(i); pre(i + 1); pre(i + 2);
+    if (gen !== talk.gen) return;
+    if (!buf) { speakNext(gen); return; }
+    showSub(talk.queue[i]); talk.nod = 1;
+    await playBuf(buf);
+    if (gen !== talk.gen) return;
+    talk.idx++; talkStatus();
+    await sleep(rnd(250, 550));
+  }
+  if (gen === talk.gen) endTalk();
+}
+function say(text) {
+  const list = chunks(text); if (!list.length) return;
+  const natural = state.chat.engine === 'kokoro' && K.state === 'ready' && ctx;
+  if (!natural && !SPEECH) { $('sayStatus').textContent = 'No voice is available in this browser yet.'; return; }
+  hush();
+  const gen = ++talk.gen; talk.queue = list; talk.idx = 0; talk.on = true; talkStatus();
+  if (natural) kSpeak(gen); else setTimeout(() => speakNext(gen), 150);
+}
+function speakNext(gen) {
+  if (gen !== talk.gen) return;
+  if (talk.idx >= talk.queue.length) { endTalk(); return; }
+  if (!SPEECH) { const text = talk.queue[talk.idx]; showSub(text); setTimeout(() => { if (gen !== talk.gen) return; talk.idx++; speakNext(gen); }, 1500 + text.length * 55); return; }
+  const text = talk.queue[talk.idx], u = new SpeechSynthesisUtterance(text), v = voices.find(x => x.name === state.chat.voice);
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.pitch = clamp(1 - (1 - state.chat.depth) * 3.5, 0.2, 1); u.rate = state.chat.rate * rnd(0.97, 1.03);
+  u.onstart = () => { showSub(text); talk.nod = 1; };
+  u.onboundary = () => { talk.nod = Math.min(1, talk.nod + 0.5); };
+  const done = () => { if (gen !== talk.gen) return; talk.idx++; talkStatus(); setTimeout(() => speakNext(gen), rnd(380, 750)); };
+  u.onend = done;
+  u.onerror = e => { if (e.error === 'interrupted' || e.error === 'canceled') return; done(); };
+  const silent = () => { showSub(text); talk.nod = 1; setTimeout(done, 1500 + text.length * 55); };
+  if (!voices.length) { silent(); talkStatus(); return; }
+  u.onerror = e => { if (e.error === 'interrupted' || e.error === 'canceled') return; silent(); };
+  talk.u = u; speechSynthesis.speak(u); talkStatus();
+}
+function endTalk() { talk.on = false; talk.u = null; hideSub(); talkStatus(); talk.next = Date.now() + chatGap(); }
+function hush() { talk.gen++; talk.on = false; talk.u = null; try { talk.src?.stop(); } catch (e) {} talk.src = null; if (SPEECH) speechSynthesis.cancel(); hideSub(); talkStatus(); }
+function smallTalk() {
+  if (!ctx) return;
+  const c = CONTEXT[state.camp], k = state.kettle;
+  let line = null;
+  if (fireI() < 0.25 && !state.auto.fire && Math.random() < 0.7) line = c.fire;
+  else if (k.s === 'ready' && !state.auto.pot && Math.random() < 0.7) line = c.pot;
+  else if (state.wood <= 1 && !state.auto.wood && Math.random() < 0.5) line = c.wood;
+  if (!line) {
+    const pool = LINES[state.camp].filter(l => !talk.recent.includes(l));
+    line = pool[Math.floor(Math.random() * pool.length)];
+    talk.recent.push(line); if (talk.recent.length > 10) talk.recent.shift();
+  }
+  say(line);
+}
+function chatterTick() {
+  if (!ctx || state.chat.freq === 'off' || talk.on) return;
+  if (Date.now() > talk.next) smallTalk();
+}
+if (SPEECH) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
+
+/* ---------------- render loop ---------------- */
+const seatCur = { pos: new THREE.Vector3(...SEATS[state.seat].pos), look: new THREE.Vector3(...SEATS[state.seat].look) };
+const look = { yaw: 0, pitch: 0 };
+const mus = { rms: 0, slow: 0, last: 0, target: 1, pos: 0, hit: 0 };
+let fireVis = fireI(), lastFrame = 0, clockT = 0;
+function readMusic(t) {
+  if (!ctx || state.musicMode === 'off') { mus.rms *= 0.9; mus.slow *= 0.98; return; }
+  A.an.getFloatTimeDomainData(A.anBuf);
+  let s = 0; for (const v of A.anBuf) s += v * v;
+  const r = Math.sqrt(s / A.anBuf.length);
+  mus.rms = lerp(mus.rms, r, 0.5); mus.slow = lerp(mus.slow, r, 0.03);
+  if (r > mus.slow * 1.3 && r > 0.012 && t - mus.last > 0.16) { mus.last = t; mus.target *= -1; mus.hit = 1; }
+}
+const tmpV = new THREE.Vector3(), lookAt = new THREE.Vector3();
+let frameN = 0;
+/* post-processing: bloom on HDR fire only, then tone mapping, then haze + grain + vignette in display space */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.45, 1.6);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+const finalPass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uFire: { value: new THREE.Vector3(0.5, 0.5, 0.1) }, uHaze: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uGrain: { value: 0.03 }, uVig: { value: 0.55 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHaze,uGrain,uVig; uniform vec3 uFire; uniform vec2 uRes; varying vec2 vUv;
+    float h12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*0.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+    void main(){
+      vec2 uv=vUv;
+      vec2 d=(uv-uFire.xy)/uFire.z; d.y*=uRes.y/uRes.x;
+      float m=exp(-(d.x*d.x*2.2+(d.y-1.1)*(d.y-1.1)*0.45));
+      vec2 off=vec2(sin(uv.y*95.0-uTime*6.0+sin(uv.x*40.0)*2.0), cos(uv.x*70.0+uTime*5.0+sin(uv.y*30.0)))*0.0024*m*uHaze;
+      vec4 c=texture2D(tDiffuse,uv+off);
+      vec2 q=(uv-0.5)*vec2(uRes.x/uRes.y,1.0);
+      c.rgb*=mix(1.0,smoothstep(1.05,0.3,length(q)),uVig);
+      c.rgb+=(h12(uv*uRes+fract(uTime*7.31)*100.0)-0.5)*uGrain*(1.0-dot(c.rgb,vec3(0.33))*0.6);
+      gl_FragColor=c; }`
+});
+composer.addPass(finalPass);
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - lastFrame < 1000 / state.fps - 2) return;
+  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now; clockT += dt;
+  const t = clockT;
+  fireVis = lerp(fireVis, fireI(), 0.03);
+  fireU.uTime.value = t; fireU.uI.value = fireVis; snowU.uTime.value = t; auroraU.uTime.value = t; steamU.uTime.value = t; windU.uTime.value = t;
+  const flick = 0.82 + 0.1 * Math.sin(t * 13.1) + 0.06 * Math.sin(t * 7.3 + 1) + 0.05 * Math.sin(t * 23.7);
+  fireLight.intensity = (0.6 + 5.2 * Math.min(fireVis, 1.3)) * flick;
+  // move the light, not just its brightness, so shadows from logs, stones and people crawl
+  fireLight.position.set(Math.sin(t * 3.1) * 0.05 + Math.sin(t * 7.7 + 2) * 0.025, 0.62 + 0.25 * Math.min(fireVis, 1.2) + Math.sin(t * 5.3) * 0.04 + Math.sin(t * 11.9) * 0.02, Math.cos(t * 2.7) * 0.05 + Math.sin(t * 8.9 + 1) * 0.025);
+  fillLight.intensity = (0.2 + 0.9 * Math.min(fireVis, 1.2)) * (0.9 + 0.1 * Math.sin(t * 4.1 + 1));
+  if (state.quality !== 'high') renderer.shadowMap.needsUpdate = (frameN++ % 2) === 0;
+  charM.emissiveIntensity = 0.2 + 0.8 * Math.min(fireVis, 1.2) * flick;
+  for (const m of charMats) m.emissiveIntensity = charM.emissiveIntensity * m.userData.k;
+  const nLogs = Math.min(5, 1 + Math.ceil(state.fuel * 3.5));
+  fireLogs.forEach((l, i) => l.visible = i < nLogs);
+  if (camp) {
+    if (camp.pileSlots) camp.pileSlots.forEach((l, i) => l.visible = i < state.wood); else camp.pile.count = state.wood;
+    steamU.uO.value = lerp(steamU.uO.value, state.kettle.s === 'ready' ? 1 : state.kettle.s === 'heating' ? state.kettle.heat * 0.5 : 0, 0.05);
+    readMusic(t);
+    mus.pos = lerp(mus.pos, mus.target, 0.5); mus.hit *= 0.86;
+    talk.nod *= 0.88;
+    if (talk.src && A.vAn) { A.vAn.getFloatTimeDomainData(A.vBuf); let s2 = 0; for (const v of A.vBuf) s2 += v * v; talk.nod = Math.max(talk.nod, Math.min(1, Math.sqrt(s2 / A.vBuf.length) * 7)); }
+    const cx = { play: clamp(mus.slow * 40, 0, 1), hit: mus.hit, rms: mus.rms, night: 1 - dayF };
+    for (const P of camp.people) updatePerson(P, dt, t, cx);
+  }
+  // camera
+  const S = SEATS[state.seat];
+  const ease = 1 - Math.exp(-dt * 1.8); seatCur.pos.lerp(tmpV.set(...S.pos), ease); seatCur.look.lerp(lookAt.set(...S.look), ease);
+  camera.position.copy(seatCur.pos); camera.position.y += Math.sin(t * 0.25) * 0.008;
+  const d = tmpV.copy(seatCur.look).sub(seatCur.pos), yaw = Math.atan2(d.x, d.z) + look.yaw, pitch = Math.asin(d.y / d.length()) + look.pitch;
+  camera.lookAt(lookAt.set(camera.position.x + Math.sin(yaw) * Math.cos(pitch), camera.position.y + Math.sin(pitch), camera.position.z + Math.cos(yaw) * Math.cos(pitch)));
+  // heat haze sits just above the flames, in screen space
+  const tip = tmpV.set(0, 0.55 + 0.6 * Math.min(fireVis, 1.2), 0).project(camera), side = lookAt.set(0.5, 0.55, 0).project(camera);
+  finalPass.uniforms.uFire.value.set(tip.x * 0.5 + 0.5, tip.y * 0.5 + 0.5, Math.abs(side.x - tip.x) * 0.5 + 1e-4);
+  finalPass.uniforms.uHaze.value = tip.z < 1 && Math.abs(tip.x) < 1.6 ? clamp(fireVis, 0, 1.2) : 0;
+  finalPass.uniforms.uTime.value = t;
+  composer.render(dt);
+}
+
+/* ---------------- UI ---------------- */
+let toastTimer;
+function toast(s) { const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 4500); }
+function updateUI() {
+  const th = T(), I = fireI(), k = state.kettle;
+  $('fireLbl').textContent = I > 1.05 ? 'Roaring' : I > 0.6 ? 'Steady' : I > 0.3 ? 'Burning low' : I > 0.08 ? 'Dying down' : 'Just embers';
+  $('fireBar').style.width = `${clamp(state.fuel / 1.25, 0.03, 1) * 100}%`;
+  $('bLog').disabled = state.wood <= 0;
+  $('woodLbl').textContent = `${state.wood} ${state.wood === 1 ? th.logs.replace(/s\b/, '').replace('pieces', 'piece') : th.logs}`;
+  const g = $('bGather');
+  g.disabled = state.gather > 0 || state.wood >= WOOD_MAX;
+  g.firstChild.textContent = state.gather > 0 ? `Gathering\u2026 ${Math.ceil(state.gather)}s` : th.gather;
+  $('potName').textContent = th.pot;
+  $('potLbl').textContent = k.s === 'idle' ? 'Empty' : k.s === 'heating' ? `Heating, ${Math.round(k.heat * 100)}%` : th.readyLbl;
+  const b = $('bPot'); b.disabled = k.s === 'heating';
+  b.firstChild.textContent = k.s === 'ready' ? `Pour the ${th.drink}` : k.s === 'heating' ? 'Heating\u2026' : th.brew;
+  $('stats').textContent = `${state.cups} ${state.cups === 1 ? 'cup' : 'cups'} poured \u00b7 ${state.burned} logs burned`;
+  $('aFire').checked = state.auto.fire; $('aWood').checked = state.auto.wood; $('aPot').checked = state.auto.pot;
+}
+function paintSegs() {
+  document.querySelectorAll('#mSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === state.musicMode));
+  document.querySelectorAll('button[data-camp]').forEach(b => b.classList.toggle('on', b.dataset.camp === state.camp));
+  document.querySelectorAll('#skySeg button').forEach(b => b.classList.toggle('on', b.dataset.sky === state.sky));
+  document.querySelectorAll('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === state.fps));
+  document.querySelectorAll('#chatSeg button').forEach(b => b.classList.toggle('on', b.dataset.chat === state.chat.freq));
+  document.querySelectorAll('#qSeg button').forEach(b => b.classList.toggle('on', b.dataset.q === state.quality));
+  document.querySelectorAll('#seatSeg button').forEach((b, i) => b.classList.toggle('on', i === state.seat));
+}
+$('seatSeg').innerHTML = SEATS.map((s, i) => `<button data-seat="${i}">${s.name}</button>`).join('');
+const MIX = [['master', 'Master'], ['music', 'Music'], ['fire', 'Fire & camp'], ['nature', 'Wind & night'], ['critters', 'Wildlife'], ['voice', 'Old-timer'], ['spatial', 'Music placement']];
+$('mixer').innerHTML = MIX.map(([k, l]) => `<label for="mx-${k}">${l}</label><input type="range" id="mx-${k}" min="0" max="1" step="0.01" value="${state.mix[k]}">`).join('') +
+  '<span></span><span style="font-size:12px;color:var(--mute);display:flex;justify-content:space-between"><span>in your ears</span><span>at the musician</span></span>';
+MIX.forEach(([k]) => $(`mx-${k}`).addEventListener('input', e => { state.mix[k] = +e.target.value; applyMix(); }));
+
+function setCamp(c) { if (c === state.camp && camp) return; state.camp = c; buildCamp(c); applySky(); paintSegs(); }
+function setSeat(i) { state.seat = i; look.yaw = look.pitch = 0; paintSegs(); }
+function resize() {
+  const pr = state.quality === 'high' ? Math.min(devicePixelRatio, 2) : 1;
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+  composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
+  bloomPass.resolution.set(innerWidth * pr * 0.5, innerHeight * pr * 0.5);
+  finalPass.uniforms.uRes.value.set(innerWidth * pr, innerHeight * pr);
+  const sm = state.quality === 'high' ? 1024 : 512;
+  if (fireLight.shadow.mapSize.x !== sm) { fireLight.shadow.mapSize.set(sm, sm); fireLight.shadow.map?.dispose(); fireLight.shadow.map = null; }
+  renderer.shadowMap.autoUpdate = state.quality === 'high';
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  const s = innerHeight * pr / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  fireU.uScale.value = s; snowU.uScale.value = s; steamU.uScale.value = s;
+}
+addEventListener('resize', resize);
+
+const act = {
+  log: () => { addLog('you', true); updateUI(); },
+  kin: () => { addKindling(true); updateUI(); },
+  gather: () => { if (state.gather <= 0 && state.wood < WOOD_MAX) { state.gather = 12; updateUI(); } },
+  pot: () => { state.kettle.s === 'ready' ? pour('you', true) : potOn('you', true); updateUI(); }
+};
+$('bLog').onclick = act.log; $('bKin').onclick = act.kin; $('bGather').onclick = act.gather; $('bPot').onclick = act.pot;
+$('aFire').onchange = e => state.auto.fire = e.target.checked;
+$('aWood').onchange = e => state.auto.wood = e.target.checked;
+$('aPot').onchange = e => state.auto.pot = e.target.checked;
+const panel = $('panel');
+$('bPanel').onclick = () => { panel.hidden = !panel.hidden; $('bPanel').setAttribute('aria-expanded', String(!panel.hidden)); };
+let hidden = false;
+function setHidden(h) { hidden = h; $('ui').classList.toggle('idle', h); if (h) panel.hidden = true; }
+$('bHide').onclick = () => { setHidden(true); toast('Controls hidden. Move the mouse or press H to bring them back.'); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) setMusic(b.dataset.m);
+  if (b.dataset.camp && !b.closest('#start')) setCamp(b.dataset.camp);
+  if (b.dataset.camp && b.closest('#start')) { state.camp = b.dataset.camp; buildCamp(state.camp); applySky(); paintSegs(); }
+  if (b.dataset.sky) { state.sky = b.dataset.sky; applySky(); paintSegs(); }
+  if (b.dataset.fps) { state.fps = +b.dataset.fps; paintSegs(); }
+  if (b.dataset.q) { state.quality = b.dataset.q; resize(); paintSegs(); }
+  if (b.dataset.seat) setSeat(+b.dataset.seat);
+  if (b.dataset.eng) { state.chat.engine = b.dataset.eng; if (b.dataset.eng === 'kokoro' && ctx && K.state !== 'ready') { K.state = 'idle'; kInit(); } kPaint(); }
+  if (b.dataset.chat) { state.chat.freq = b.dataset.chat; talk.next = Date.now() + (b.dataset.chat === 'often' ? 20000 : 60000); paintSegs(); talkStatus(); }
+});
+$('devSel').onchange = e => startDevice(e.target.value);
+$('bChat').onclick = smallTalk; $('bTest').onclick = smallTalk;
+$('bHush').onclick = hush; $('bHush2').onclick = hush;
+$('bSay').onclick = () => { const v = $('sayText').value.trim(); if (!v) { $('sayStatus').textContent = 'Paste or type something first.'; return; } say(state.chat.drawl ? drawl(v) : v); };
+$('voiceSel').onchange = e => { state.chat.voice = e.target.value; };
+$('vDepth').value = state.chat.depth; $('vRate').value = state.chat.rate;
+$('vDepth').oninput = e => state.chat.depth = +e.target.value;
+$('kVoiceSel').replaceChildren(...KVOICES.map(([v, l]) => Object.assign(document.createElement('option'), { value: v, textContent: l })));
+$('kVoiceSel').value = state.chat.kvoice;
+$('kVoiceSel').onchange = e => { state.chat.kvoice = e.target.value; };
+$('kGpu').checked = state.chat.gpu;
+$('kGpu').onchange = e => { state.chat.gpu = e.target.checked; if (K.state !== 'idle' && ctx) { try { K.worker?.terminate(); } catch (_) {} K.worker = null; K.state = 'idle'; kInit(); } };
+kPaint();
+$('vRate').oninput = e => state.chat.rate = +e.target.value;
+$('chDrawl').checked = state.chat.drawl; $('chCaps').checked = state.chat.captions;
+$('chDrawl').onchange = e => state.chat.drawl = e.target.checked;
+$('chCaps').onchange = e => { state.chat.captions = e.target.checked; if (!e.target.checked) hideSub(); };
+
+
+// idle auto-hide
+let idleT; const startEl = $('start');
+function wake() { if (hidden) setHidden(false); clearTimeout(idleT); idleT = setTimeout(() => { if (panel.hidden && !startEl.isConnected) $('ui').classList.add('idle'); }, 12000); $('ui').classList.remove('idle'); }
+addEventListener('pointermove', wake); addEventListener('keydown', wake);
+addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea') && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  const k = e.key.toLowerCase();
+  if (k === 'l') act.log(); else if (k === 'k') act.kin(); else if (k === 'g') act.gather(); else if (k === 'p') act.pot();
+  else if (k === 'h') { if (!hidden) { setHidden(true); } else wake(); }
+  else if (['1', '2', '3'].includes(k)) setSeat(+k - 1);
+  else if (k === 't') smallTalk();
+});
+// look around
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  look.yaw = clamp(look.yaw - (e.clientX - drag.x) * 0.004, -2.2, 2.2); look.pitch = clamp(look.pitch - (e.clientY - drag.y) * 0.003, -0.5, 0.6);
+  drag = { x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointerup', () => drag = null);
+canvas.addEventListener('dblclick', () => { look.yaw = look.pitch = 0; });
+
+$('go').onclick = async () => {
+  try { initAudio(); await ctx.resume(); } catch (e) { console.warn(e); }
+  $('start').remove();
+  if (state.musicMode === 'tab' || state.musicMode === 'device') { state.musicMode = 'off'; musicMsg('Pick a music source to bring your own music back.'); }
+  setMusic(state.musicMode);
+  if (state.chat.engine === 'kokoro') kInit();
+  talk.next = Date.now() + rnd(25, 50) * 1000;
+  wake();
+};
+
+// test hook (headless checks drive the page through this)
+window.__campfire = { THREE, scene, camera, SEATS, seatCur, state, look, get camp() { return camp; }, get clock() { return clockT; } };
+/* boot */
+[COWBOY, GUITAR, TREES] = await Promise.all([
+  loadProps().catch(e => { console.warn('Props unavailable', e); return null; }).then(() => null),
+  loadCowboy().catch(e => { console.warn('Cowboy model unavailable', e); return null; }),
+  loadGuitar().catch(e => { console.warn('Guitar model unavailable', e); return null; }),
+  loadTrees().catch(e => { console.warn('Tree models unavailable', e); return null; })
+]).then(r => r.slice(1));
+buildRing(); buildFireLogs(); applyShadows(fireGroup);
+buildCamp(state.camp);
+applySky(); resize(); paintSegs(); updateUI(); talkStatus();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
