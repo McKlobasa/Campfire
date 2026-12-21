@@ -16,3 +16,5 @@ recoloured and reshaped per character at runtime. The same credits appear in the
 | Pocket watch (CC BY-NC 4.0) | [Old Pocket Watch](https://sketchfab.com/3d-models/old-pocket-watch-4d253a5aa014454f808e61c7d2d3ecbe) | [Robin Butler (StarTrekGuy)](https://sketchfab.com/StarTrekGuy) |
 
 Voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) via kokoro-js (Apache 2.0), downloaded at runtime.
+
+Weather: forecast and place search from [Open-Meteo.com](https://open-meteo.com/) (data CC BY 4.0), fetched at runtime when you ask the old-timer.
