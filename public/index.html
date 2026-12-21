@@ -114,7 +114,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     </section>
     <section style="border:0;padding-bottom:0">
       <div class="row"><b id="talkName">Old-timer</b><span id="talkLbl"></span></div>
-      <div class="btns"><button id="bChat">Chat<kbd>T</kbd></button><button id="bHush">Hush</button></div>
+      <div class="btns"><button id="bChat">Chat<kbd>T</kbd></button><button id="bWx">Weather<kbd>R</kbd></button><button id="bHush">Hush</button></div>
     </section>
     <p id="stats"></p>
   </div>
@@ -143,6 +143,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .mx{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;align-items:center;font-size:13px}
 .mx input{width:100%;accent-color:var(--acc)}
 #voiceSel,#kVoiceSel{width:100%;margin-top:8px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;font-size:13px}
+#wxPlace{width:100%;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit;font-size:16px;margin-top:8px}
 #sayText{width:100%;margin-top:10px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:16px;resize:vertical}
 </style>
 <div id="panel" hidden role="dialog" aria-label="Music and settings">
@@ -182,6 +183,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <div class="btns" style="margin-top:6px"><button id="bSay">Tell it</button><button id="bTest">Small talk</button><button id="bHush2">Hush</button></div>
   <p id="sayStatus"></p>
 
+  <h3>Weather</h3>
+  <p style="margin-top:0">Ask the old-timer how the weather looks where you are. He reads it from Open-Meteo, no AI and no account.</p>
+  <input id="wxPlace" type="text" autocomplete="off" spellcheck="false" placeholder="Your location (or type a town)" aria-label="Weather location">
+  <div class="seg" id="wxUnitSeg" style="margin-top:6px">
+    <button data-wxu="c">Celsius</button>
+    <button data-wxu="f">Fahrenheit</button>
+  </div>
+  <label class="tg"><input type="checkbox" id="wxTalk"> Bring up the weather in small talk</label>
+  <div class="btns" style="margin-top:6px"><button id="bWx2">Tell me the weather</button></div>
+  <p id="wxStatus"></p>
+
   <h3>Mixer</h3>
   <div class="mx" id="mixer"></div>
 
@@ -216,7 +228,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <h3>Screen</h3>
   <div class="btns"><button id="bFull">Full screen</button></div>
   <label class="tg" id="awakeRow"><input type="checkbox" id="chAwake"> Keep the screen awake</label>
-  <p>Cowboys: <a href="https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9" style="color:inherit">Western Cowboy (Rigged)</a> by <a href="https://sketchfab.com/stevedaman" style="color:inherit">human being</a>, <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured and reshaped per character. Guitar: <a href="https://sketchfab.com/3d-models/national-duolian-resonator-guitar-538ae81375ad4c32a8346633c67675fb" style="color:inherit">National Duolian resonator guitar</a> by <a href="https://sketchfab.com/AndreuMartiBas" style="color:inherit">AndreuMartiBas</a>, CC BY 4.0. Trees: <a href="https://sketchfab.com/3d-models/low-poly-winter-tree-pack-824b124215fe4e459b895c9a5ff6f5a5" style="color:inherit">Low Poly Winter Tree Pack</a> by <a href="https://sketchfab.com/99.Miles" style="color:inherit">99.Miles</a>. Rocks: <a href="https://sketchfab.com/norgeotloic" style="color:inherit">Lowpoly Rocks - 1</a> by Loïc Norgeot. Logs: <a href="https://sketchfab.com/oneironauticus" style="color:inherit">Wooden Logs - Asset Pack</a> by Samuel Francis Johnson (Oneironauticus). Kettle: <a href="https://sketchfab.com/bloooob" style="color:inherit">Kettle</a> by bloooob. All CC BY 4.0. Pocket watch: <a href="https://sketchfab.com/3d-models/old-pocket-watch-4d253a5aa014454f808e61c7d2d3ecbe" style="color:inherit">Old Pocket Watch</a> by <a href="https://sketchfab.com/StarTrekGuy" style="color:inherit">Robin Butler</a>, <a href="http://creativecommons.org/licenses/by-nc/4.0/" style="color:inherit">CC BY-NC 4.0</a>.</p>
+  <p>Cowboys: <a href="https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9" style="color:inherit">Western Cowboy (Rigged)</a> by <a href="https://sketchfab.com/stevedaman" style="color:inherit">human being</a>, <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured and reshaped per character. Guitar: <a href="https://sketchfab.com/3d-models/national-duolian-resonator-guitar-538ae81375ad4c32a8346633c67675fb" style="color:inherit">National Duolian resonator guitar</a> by <a href="https://sketchfab.com/AndreuMartiBas" style="color:inherit">AndreuMartiBas</a>, CC BY 4.0. Trees: <a href="https://sketchfab.com/3d-models/low-poly-winter-tree-pack-824b124215fe4e459b895c9a5ff6f5a5" style="color:inherit">Low Poly Winter Tree Pack</a> by <a href="https://sketchfab.com/99.Miles" style="color:inherit">99.Miles</a>. Rocks: <a href="https://sketchfab.com/norgeotloic" style="color:inherit">Lowpoly Rocks - 1</a> by Loïc Norgeot. Logs: <a href="https://sketchfab.com/oneironauticus" style="color:inherit">Wooden Logs - Asset Pack</a> by Samuel Francis Johnson (Oneironauticus). Kettle: <a href="https://sketchfab.com/bloooob" style="color:inherit">Kettle</a> by bloooob. All CC BY 4.0. Pocket watch: <a href="https://sketchfab.com/3d-models/old-pocket-watch-4d253a5aa014454f808e61c7d2d3ecbe" style="color:inherit">Old Pocket Watch</a> by <a href="https://sketchfab.com/StarTrekGuy" style="color:inherit">Robin Butler</a>, <a href="http://creativecommons.org/licenses/by-nc/4.0/" style="color:inherit">CC BY-NC 4.0</a>. Weather data: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>, CC BY 4.0.</p>
   <p class="mouse-only">Drag to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, W pocket watch, 1–3 seats, H hide.</p>
   <p class="touch-only">Drag to look around, double-tap to recenter. Tap the scene to hide or show the controls.</p>
 </div>
@@ -255,6 +267,7 @@ const DEF = {
   chat: { freq: 'sometimes', engine: 'kokoro', kvoice: 'am_michael', gpu: true, voice: '', depth: 0.92, rate: 0.92, captions: true, drawl: false },
   sky: 'clock', fps: 30, quality: 'low', seat: 0,
   hud: true, awake: false, watch: false,
+  weather: { place: '', units: 'c', talk: true },
   mix: { master: 0.8, music: 0.85, fire: 0.75, nature: 0.6, critters: 0.55, voice: 0.9, spatial: 0.85 },
   savedAt: Date.now()
 };
@@ -1928,13 +1941,203 @@ function speakNext(gen) {
 }
 function endTalk() { talk.on = false; talk.u = null; hideSub(); talkStatus(); talk.next = Date.now() + chatGap(); }
 function hush() { talk.gen++; talk.on = false; talk.u = null; try { talk.src?.stop(); } catch (e) {} talk.src = null; if (SPEECH) speechSynthesis.cancel(); hideSub(); talkStatus(); }
-function smallTalk() {
+/* ---------------- weather report ----------------
+   The old-timer tells you the weather where you are, in plain words. Data from Open-Meteo (free, no key, CORS);
+   the words are put together here from the numbers, no AI. Location: the browser's position, or a town typed in
+   the settings (looked up with Open-Meteo's geocoder). Everything is spelled out (TTS-friendly); the only number
+   he says is the current temperature. */
+const WX = { data: null, at: 0, loc: null, locKey: '', busy: null, saidAt: 0 };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+  'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+function numWords(n) {
+  n = Math.round(n);
+  if (n < 0) return 'minus ' + numWords(-n);
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : '');
+  return ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' and ' + numWords(n % 100) : '');
+}
+// WMO weather codes → a kind of weather
+function wxKind(c) {
+  if (c >= 95) return 'storm';
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+  if (c === 66 || c === 67 || c === 56 || c === 57) return 'ice';
+  if ((c >= 61 && c <= 65) || (c >= 80 && c <= 82)) return 'rain';
+  if (c >= 51 && c <= 55) return 'drizzle';
+  if (c === 45 || c === 48) return 'fog';
+  if (c === 3) return 'overcast';
+  if (c === 2) return 'cloudy';
+  return 'clear'; // 0, 1
+}
+const WET = new Set(['storm', 'snow', 'ice', 'rain', 'drizzle']);
+const SKY_NOW = {
+  clear: d => d ? pick(['the sky is clear', 'there is not a cloud worth mentioning', 'the sun is out']) : pick(['the sky is clear', 'it is a clear night out there']),
+  cloudy: () => pick(['there are a few clouds about', 'it is partly cloudy', 'clouds are coming and going']),
+  overcast: () => pick(['it is grey and overcast', 'the sky is one big grey blanket', 'it is cloudy all over']),
+  fog: () => pick(['it is foggy, you can hardly see across the street', 'there is fog hanging about']),
+  drizzle: () => pick(['there is a fine drizzle coming down', 'it is drizzling, that thin wet stuff']),
+  rain: () => pick(['it is raining', 'rain is coming down as we speak']),
+  ice: () => 'there is freezing rain out there, so mind your step',
+  snow: () => pick(['it is snowing', 'snow is coming down as we speak']),
+  storm: () => 'there is a thunderstorm going on'
+};
+function feelWord(c) {
+  return c < -10 ? 'bitter cold' : c < 0 ? 'freezing' : c < 6 ? 'cold' : c < 12 ? 'chilly' : c < 18 ? 'mild' : c < 24 ? 'pleasant' : c < 29 ? 'warm' : c < 34 ? 'hot' : 'scorching';
+}
+const partOfDay = h => h < 5 ? 'in the small hours' : h < 12 ? 'this morning' : h < 17 ? 'this afternoon' : h < 21 ? 'this evening' : 'tonight';
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dayName = (iso, i) => i === 1 ? 'tomorrow' : WEEKDAYS[new Date(iso + 'T12:00').getDay()];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+// a rough "how nice is this day" score, for comparing today with the next few
+function dayScore(d, i) {
+  const k = wxKind(d.weather_code[i]), sun = { clear: 2, cloudy: 1.2, overcast: 0, fog: -0.3 }[k] ?? -1;
+  return sun - Math.min(d.precipitation_sum[i], 15) * 0.35 - (d.precipitation_probability_max[i] ?? 0) / 50 - Math.abs(d.temperature_2m_max[i] - 21) / 5;
+}
+function weatherTalk(w, placeName, units) {
+  const cur = w.current, h = w.hourly, d = w.daily;
+  const now = new Date(cur.time), hr = now.getHours(), tC = cur.temperature_2m;
+  const temp = units === 'f' ? tC * 9 / 5 + 32 : tC;
+  const kNow = wxKind(cur.weather_code), day = !!cur.is_day;
+  const snowy = k => k === 'snow' || k === 'ice';
+  const out = [];
+  // 1. right now: the one number, then how it feels
+  const where = placeName ? ` in ${placeName}` : '';
+  out.push(pick([`Right now${where} it is ${numWords(temp)} degrees, and ${SKY_NOW[kNow](day)}.`,
+    `Well, it is ${numWords(temp)} degrees out there${where} at the moment, and ${SKY_NOW[kNow](day)}.`,
+    `It is sitting at ${numWords(temp)} degrees${where} right now, and ${SKY_NOW[kNow](day)}.`]));
+  const feel = cur.apparent_temperature, wind = cur.wind_speed_10m, rh = cur.relative_humidity_2m;
+  let f = `Feels ${feelWord(feel)}`;
+  if (feel < tC - 3 && wind > 15) f += pick([', the wind takes the edge off any warmth', ', the wind makes it feel colder than that', ' once the wind gets at you']);
+  else if (feel > tC + 3) f += pick([', and a bit sticky with it', ', heavier than the number says']);
+  f += '.';
+  out.push(f);
+  // 2. dry or damp, and the wind
+  const wetNow = WET.has(kNow) || cur.precipitation > 0.1;
+  let air;
+  if (wetNow) air = null;
+  else if (kNow === 'fog' || rh >= 90) air = pick(['The air is damp, the kind that gets into your bones.', 'Everything is damp out there.']);
+  else if (rh >= 75) air = pick(['A little damp in the air.', 'The air has some damp to it.']);
+  else if (rh <= 40) air = pick(['The air is nice and dry.', 'The air is dry as a bone.']);
+  else air = pick(['The air is comfortable, not too dry and not too damp.', 'Comfortable air.']);
+  const windTxt = wind >= 50 ? 'and it is blowing a gale, hold on to your hat' : wind >= 30 ? 'and there is a stiff wind' : wind >= 15 ? 'with a bit of a breeze' : wind >= 5 ? 'with just a breath of wind' : 'and hardly any wind at all';
+  out.push(air ? air.replace(/\.$/, `, ${windTxt}.`) : cap(windTxt.replace(/^(and|with) /, '')) + '.');
+  // 3. is rain (or snow) coming in the next twelve hours?
+  const i0 = Math.max(0, h.time.findIndex(t => t.slice(0, 13) === cur.time.slice(0, 13)));
+  let first = -1, stop = -1;
+  for (let i = i0 + 1; i < Math.min(h.time.length, i0 + 13); i++) {
+    const wet = (h.precipitation_probability[i] ?? 0) >= 55 || h.precipitation[i] >= 0.3;
+    if (!wetNow && wet && first < 0) first = i;
+    if (wetNow && !wet && stop < 0) stop = i;
+  }
+  const kindAt = i => (snowy(wxKind(h.weather_code[i])) || h.temperature_2m[i] <= 0.5) ? 'snow' : 'rain';
+  if (wetNow) {
+    out.push(stop > 0 ? `Should ease off ${partOfDay(new Date(h.time[stop]).getHours())}.` : pick(['Looks like it will keep at it for a good while yet.', 'No sign of it stopping any time soon.']));
+  } else if (first > 0) {
+    const k = kindAt(first), when = partOfDay(new Date(h.time[first]).getHours());
+    const soon = first - i0 <= 2;
+    out.push(soon ? pick([`${cap(k)} is not far off, it should start within the hour or two.`, `Better bring a coat, ${k} is coming in soon.`])
+      : pick([`${cap(k)} is on the way, should show up ${when}.`, `Expect some ${k} ${when}.`]));
+  } else {
+    const tomorrowWet = d.precipitation_sum[1] >= 1 || (d.precipitation_probability_max[1] ?? 0) >= 60;
+    out.push(tomorrowWet ? `Dry for the next while, but tomorrow looks ${snowy(wxKind(d.weather_code[1])) || d.temperature_2m_max[1] <= 1 ? 'snowy' : 'wet'}.`
+      : pick(['No rain coming, not for the rest of the day anyway.', 'Stays dry for the next while.', 'Nothing falling from the sky any time soon.']));
+  }
+  // 4. the next few days, better or worse than today
+  const n = Math.min(4, d.time.length);
+  if (n >= 3) {
+    const s0 = dayScore(d, 0), later = [];
+    for (let i = 1; i < n; i++) later.push(dayScore(d, i));
+    const avg = later.reduce((a, b) => a + b, 0) / later.length, diff = avg - s0;
+    const tDiff = later.length && d.temperature_2m_max.slice(1, n).reduce((a, b) => a + b, 0) / (n - 1) - d.temperature_2m_max[0];
+    const rainLater = d.precipitation_sum.slice(1, n).reduce((a, b) => a + b, 0) / (n - 1), rainNow = d.precipitation_sum[0];
+    const bits = [];
+    if (rainLater < rainNow - 2) bits.push('drier'); else if (rainLater > rainNow + 2) bits.push('wetter');
+    if (tDiff >= 3) bits.push('warmer'); else if (tDiff <= -3) bits.push('colder');
+    const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+    let best = 1, worst = 1;
+    later.forEach((s, i) => { if (s > later[best - 1]) best = i + 1; if (s < later[worst - 1]) worst = i + 1; });
+    if (diff > 0.8) {
+      out.push(`The next few days look better${bits.length ? ', ' + and(bits) : ''}.` + (later[best - 1] > s0 + 1.5 ? ` ${cap(dayName(d.time[best], best))} looks like the pick of the bunch.` : ''));
+    } else if (diff < -0.8) {
+      const wk = wxKind(d.weather_code[worst]);
+      out.push(`The next few days look worse${bits.length ? ', ' + and(bits) : ''}.` + (WET.has(wk) ? ` ${cap(dayName(d.time[worst], worst))} looks like the ${snowy(wk) ? 'snowiest' : 'wettest'}.` : ''));
+    } else out.push(pick([`The next few days look much the same${bits.length ? ', maybe a touch ' + and(bits) : ''}.`, `Not much change in the days ahead${bits.length ? ', a little ' + and(bits) + ' maybe' : ''}.`]));
+  }
+  out.push(pick(['Anyway. Good weather for sitting by the fire.', 'That is the weather. Fire is warmer.', 'Not that it matters much out here.', 'There you have it.']));
+  return out.join(' ');
+}
+const wxStatus = s => { $('wxStatus').textContent = s; };
+function wxGeolocate() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) { rej(new Error('nogeo')); return; }
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude, name: '' }), e => rej(e), { maximumAge: 3600e3, timeout: 15000 });
+  });
+}
+async function wxLocate() {
+  const place = state.weather.place.trim();
+  if (WX.loc && WX.locKey === place) return WX.loc;
+  let loc;
+  if (place) {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=${encodeURIComponent(place)}`);
+    const j = await r.json(), g = j.results?.[0];
+    if (!g) throw Object.assign(new Error('noplace'), { code: 'noplace' });
+    loc = { lat: g.latitude, lon: g.longitude, name: g.name, full: [g.name, g.admin1, g.country].filter((x, i, a) => x && a.indexOf(x) === i).join(', ') };
+  } else loc = await wxGeolocate();
+  WX.loc = loc; WX.locKey = place; WX.data = null;
+  return loc;
+}
+async function wxFetch() {
+  const loc = await wxLocate();
+  if (WX.data && Date.now() - WX.at < 20 * 60e3) return WX.data;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat.toFixed(3)}&longitude=${loc.lon.toFixed(3)}&timezone=auto&forecast_days=5` +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day' +
+    '&hourly=temperature_2m,precipitation_probability,precipitation,weather_code' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max';
+  const r = await fetch(u); if (!r.ok) throw new Error('http ' + r.status);
+  WX.data = await r.json(); WX.at = Date.now();
+  return WX.data;
+}
+const WX_FAIL = {
+  denied: "I can't tell where you are from here. Type your town into the weather box in the settings and I'll tell you how it looks.",
+  noplace: "Never heard of that place. Check the spelling in the weather box and ask me again.",
+  net: "Can't get the forecast right now, the radio's just crackling. We'll try again in a while."
+};
+async function tellWeather() {
+  if (WX.busy) return WX.busy;
+  wxStatus('Checking the forecast\u2026');
+  WX.busy = (async () => {
+    try {
+      const w = await wxFetch();
+      const loc = WX.loc;
+      wxStatus(`Forecast for ${loc.full || 'your location'}, from Open-Meteo.`);
+      let text = weatherTalk(w, loc.name, state.weather.units);
+      if (state.camp === 'cowboy') text = drawl(text.replace(/\bit is\b/g, "it's").replace(/\bIt is\b/g, "It's").replace(/\bthere is\b/g, "there's").replace(/\bThat is\b/g, "That's"));
+      WX.saidAt = Date.now();
+      if (ctx) say(text); else { wxStatus(text); }
+    } catch (e) {
+      const code = e.code === 'noplace' ? 'noplace' : (e.code === 1 || e.message === 'nogeo' || e.code === 3 && !state.weather.place) ? 'denied' : 'net';
+      wxStatus({ denied: 'Couldn\u2019t get your location here. Type a town above.', noplace: 'Couldn\u2019t find that place.', net: 'Couldn\u2019t reach the forecast service.' }[code]);
+      if (ctx) say(WX_FAIL[code]);
+    } finally { WX.busy = null; }
+  })();
+  return WX.busy;
+}
+// small talk only brings it up when it won't pop a permission prompt out of nowhere
+async function wxCanAuto() {
+  if (!state.weather.talk || Date.now() - WX.saidAt < 3 * 3600e3) return false;
+  if (state.weather.place.trim()) return true;
+  try { return (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted'; } catch (_) { return false; }
+}
+async function smallTalk() {
   if (!ctx) return;
+  talk.next = Date.now() + chatGap(); // endTalk resets it; this stops a second call while the weather check is pending
   const c = CONTEXT[state.camp], k = state.kettle;
   let line = null;
   if (fireI() < 0.25 && !state.auto.fire && Math.random() < 0.7) line = c.fire;
   else if (k.s === 'ready' && !state.auto.pot && Math.random() < 0.7) line = c.pot;
   else if (state.wood <= 1 && !state.auto.wood && Math.random() < 0.5) line = c.wood;
+  if (!line && Math.random() < 0.2 && await wxCanAuto()) { tellWeather(); return; }
   if (!line) {
     const pool = LINES[state.camp].filter(l => !talk.recent.includes(l));
     line = pool[Math.floor(Math.random() * pool.length)];
@@ -2152,6 +2355,7 @@ function paintSegs() {
   document.querySelectorAll('#skySeg button').forEach(b => b.classList.toggle('on', b.dataset.sky === state.sky));
   document.querySelectorAll('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === state.fps));
   document.querySelectorAll('#chatSeg button').forEach(b => b.classList.toggle('on', b.dataset.chat === state.chat.freq));
+  document.querySelectorAll('#wxUnitSeg button').forEach(b => b.classList.toggle('on', b.dataset.wxu === state.weather.units));
   document.querySelectorAll('#qSeg button').forEach(b => b.classList.toggle('on', b.dataset.q === state.quality));
   document.querySelectorAll('#seatSeg button').forEach((b, i) => b.classList.toggle('on', i === state.seat));
 }
@@ -2243,12 +2447,19 @@ document.addEventListener('click', e => {
   if (b.dataset.q) { state.quality = b.dataset.q; resize(); paintSegs(); }
   if (b.dataset.seat) setSeat(+b.dataset.seat);
   if (b.dataset.eng) { state.chat.engine = b.dataset.eng; if (b.dataset.eng === 'kokoro' && ctx && K.state !== 'ready') { K.state = 'idle'; kInit(); } kPaint(); }
+  if (b.dataset.wxu) { state.weather.units = b.dataset.wxu; paintSegs(); }
   if (b.dataset.chat) { state.chat.freq = b.dataset.chat; talk.next = Date.now() + (b.dataset.chat === 'often' ? 20000 : 60000); paintSegs(); talkStatus(); }
 });
 $('devSel').onchange = e => startDevice(e.target.value);
 // phones and tablets can't capture another tab's audio, so don't offer it there
 if (!navigator.mediaDevices?.getDisplayMedia) document.querySelector('#mSeg [data-m=tab]').hidden = true;
 $('bChat').onclick = smallTalk; $('bTest').onclick = smallTalk;
+$('bWx').onclick = tellWeather; $('bWx2').onclick = tellWeather;
+$('wxPlace').value = state.weather.place;
+$('wxPlace').onchange = e => { state.weather.place = e.target.value.trim(); WX.loc = null; wxStatus(state.weather.place ? '' : 'Using your location.'); };
+$('wxPlace').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); tellWeather(); } };
+$('wxTalk').checked = state.weather.talk;
+$('wxTalk').onchange = e => { state.weather.talk = e.target.checked; };
 $('bHush').onclick = hush; $('bHush2').onclick = hush;
 $('bSay').onclick = () => { const v = $('sayText').value.trim(); if (!v) { $('sayStatus').textContent = 'Paste or type something first.'; return; } say(state.chat.drawl ? drawl(v) : v); };
 $('voiceSel').onchange = e => { state.chat.voice = e.target.value; };
@@ -2280,6 +2491,7 @@ addEventListener('keydown', e => {
   else if (k === 'h') { if (!hidden) { setHidden(true); } else wake(); }
   else if (['1', '2', '3'].includes(k)) setSeat(+k - 1);
   else if (k === 't') smallTalk();
+  else if (k === 'r') tellWeather();
   else if (k === 'w') setWatch(!state.watch);
 });
 // look around: drag with mouse or one finger. On touch, a tap on the scene closes the settings sheet or
@@ -2329,7 +2541,7 @@ $('go').onclick = async () => {
 };
 
 // test hook (headless checks drive the page through this)
-window.__campfire = { THREE, scene, camera, SEATS, seatCur, state, look, get camp() { return camp; }, get clock() { return clockT; } };
+window.__campfire = { THREE, scene, camera, SEATS, seatCur, state, look, weatherTalk, numWords, get camp() { return camp; }, get clock() { return clockT; } };
 /* boot */
 [COWBOY, GUITAR, TREES] = await Promise.all([
   loadProps().catch(e => { console.warn('Props unavailable', e); return null; }).then(() => null),
