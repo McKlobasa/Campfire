@@ -179,8 +179,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   </div>
   <label class="tg"><input type="checkbox" id="chDrawl"> Add a drawl to pasted text</label>
   <label class="tg"><input type="checkbox" id="chCaps"> Show captions</label>
+  <label class="tg"><input type="checkbox" id="chStories"> Tell stories and old sayings now and then</label>
   <textarea id="sayText" rows="4" placeholder="Paste anything here and he'll read it to you."></textarea>
-  <div class="btns" style="margin-top:6px"><button id="bSay">Tell it</button><button id="bTest">Small talk</button><button id="bHush2">Hush</button></div>
+  <div class="btns" style="margin-top:6px"><button id="bSay">Tell it</button><button id="bTest">Small talk</button><button id="bStory">A story</button><button id="bHush2">Hush</button></div>
   <p id="sayStatus"></p>
 
   <h3>Weather</h3>
@@ -229,7 +230,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <div class="btns"><button id="bFull">Full screen</button></div>
   <label class="tg" id="awakeRow"><input type="checkbox" id="chAwake"> Keep the screen awake</label>
   <p>Cowboys: <a href="https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9" style="color:inherit">Western Cowboy (Rigged)</a> by <a href="https://sketchfab.com/stevedaman" style="color:inherit">human being</a>, <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured and reshaped per character. Guitar: <a href="https://sketchfab.com/3d-models/national-duolian-resonator-guitar-538ae81375ad4c32a8346633c67675fb" style="color:inherit">National Duolian resonator guitar</a> by <a href="https://sketchfab.com/AndreuMartiBas" style="color:inherit">AndreuMartiBas</a>, CC BY 4.0. Trees: <a href="https://sketchfab.com/3d-models/low-poly-winter-tree-pack-824b124215fe4e459b895c9a5ff6f5a5" style="color:inherit">Low Poly Winter Tree Pack</a> by <a href="https://sketchfab.com/99.Miles" style="color:inherit">99.Miles</a>. Rocks: <a href="https://sketchfab.com/norgeotloic" style="color:inherit">Lowpoly Rocks - 1</a> by Loïc Norgeot. Logs: <a href="https://sketchfab.com/oneironauticus" style="color:inherit">Wooden Logs - Asset Pack</a> by Samuel Francis Johnson (Oneironauticus). Kettle: <a href="https://sketchfab.com/bloooob" style="color:inherit">Kettle</a> by bloooob. All CC BY 4.0. Pocket watch: <a href="https://sketchfab.com/3d-models/old-pocket-watch-4d253a5aa014454f808e61c7d2d3ecbe" style="color:inherit">Old Pocket Watch</a> by <a href="https://sketchfab.com/StarTrekGuy" style="color:inherit">Robin Butler</a>, <a href="http://creativecommons.org/licenses/by-nc/4.0/" style="color:inherit">CC BY-NC 4.0</a>. Weather data: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>, CC BY 4.0.</p>
-  <p class="mouse-only">Drag to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, W pocket watch, 1–3 seats, H hide.</p>
+  <p class="mouse-only">Drag to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, W pocket watch, Y story, 1–3 seats, H hide.</p>
   <p class="touch-only">Drag to look around, double-tap to recenter. Tap the scene to hide or show the controls.</p>
 </div>
 
@@ -264,7 +265,7 @@ const DEF = {
   kettle: { s: 'idle', heat: 0, t: 0, idle: 300 },
   auto: { fire: true, wood: true, pot: true },
   cups: 0, burned: 0, musicMode: 'demo',
-  chat: { freq: 'sometimes', engine: 'kokoro', kvoice: 'am_michael', gpu: true, voice: '', depth: 0.92, rate: 0.92, captions: true, drawl: false },
+  chat: { freq: 'sometimes', engine: 'kokoro', kvoice: 'am_michael', gpu: true, voice: '', depth: 0.92, rate: 0.92, captions: true, drawl: false, stories: true },
   sky: 'clock', fps: 30, quality: 'low', seat: 0,
   hud: true, awake: false, watch: false,
   weather: { place: '', units: 'c', talk: true },
@@ -1754,9 +1755,72 @@ const CONTEXT = {
   cowboy: { fire: "Fire's gettin' low, partner. Toss a log on when you get a minute.", pot: "Coffee's ready. Pour yourself a cup before it boils itself to tar.", wood: "Woodpile's lookin' thin. Might wanna chop a little before it gets late." },
   arctic: { fire: "The fire is getting hungry. Give it a log when you can.", pot: "The kettle is singing. Tea is ready.", wood: "We are almost out of wood. Split a few more before it gets late." }
 };
+/* campfire stories: short tales and sayings, all written ahead of time (no AI) */
+const STORIES = {
+  cowboy: {
+    tales: [
+      "Back when I was drivin' cattle up from the border, we had a cook named Ambrose. Couldn't boil water without burnin' it. But every night he'd hum while he cooked, low and slow, and the whole herd would settle right down. Trail boss said we weren't payin' him to cook. We were payin' him to hum.",
+      "There was a horse in Abilene folks called Ghost. Pale as milk, and nobody ever saw him run. One mornin' a little girl left an apple on a fence post, and the next mornin' there was a pile of apples there instead. Nobody ever figured out where he found 'em. I like to think he just knew how to say thank you.",
+      "Spent a whole winter once lookin' for a lost silver mine. Dug in eleven canyons. Found nothin' but rocks and one very angry badger. Came home broke, and my wife laughed so hard she cried. Best winter I ever had, lookin' back. Never did need that silver.",
+      "Old fella I rode with kept a pebble in his pocket from every river he ever crossed. By the end, his coat weighed near as much as his saddle. I asked him why. He said, so I don't forget I got across. Kinda stuck with me, that.",
+      "One night a storm rolled in so fast we didn't have time to break camp. We all squeezed under the chuck wagon, six grown men and a dog. Rain came sideways till dawn. Nobody slept a wink, and I've never laughed so much in my life. Some nights you remember because they went wrong.",
+      "My pa built a porch swing out of an old wagon tongue and two lengths of chain. Squeaked like a hungry mouse. Ma said fix it, and he said he would. Forty years, he never did. After he passed, she wouldn't let nobody oil it. Said that squeak was him, still sittin' there.",
+      "There's a canyon east of here where the echo comes back a little slower than it ought to. Folks say it's 'cause the canyon's thinkin' it over first. I hollered my name in there once. Took so long to answer I figured it didn't like me. Then it said it twice. I took that as a welcome.",
+      "Knew a cowhand who could rope anything that moved. Calves, steers, a runaway wagon wheel once. Couldn't write his own name, though. So one long winter the cook taught him letters by firelight, scratchin' 'em in the dirt with a stick. Spring came, and the first thing he wrote was a letter to his mama. Took him a week. She kept it till the day she died.",
+      "We found a lost calf one evenin', bawlin' in a dry wash. Took us half the night to find its mama. When we did, she just licked it once and walked off like nothin' happened. No thanks, no nothin'. And you know what? That was thanks enough. Felt good all the way home.",
+      "Fella came through camp once sellin' a tonic he swore would cure everything. Bad knees, bad luck, bad singin'. Our guitar man bought a bottle. Next night he played the same four chords he always does. Swore up and down they sounded better. Maybe they did. Belief's a funny medicine."
+    ],
+    sayings: [
+      "My granddad used to say, never ride faster than your guardian angel can fly.",
+      "Old saying out here: if you find yourself in a hole, quit diggin'.",
+      "Like my pa said, a good fire and a full cup will fix most of what ails you. The rest'll wait till mornin'.",
+      "You know what they say. The sun don't ask permission to come up. It just does its work.",
+      "Trail boss told me once, you can't drive a herd lookin' over your shoulder.",
+      "Saying I like: don't squat with your spurs on. Learned that one the hard way.",
+      "My mama always said, if the stars come out, the day did its best.",
+      "Somebody told me once, the desert keeps what you give it and gives back what you need.",
+      "Old cowhand's rule: take care of your horse, your boots and your friends. In whatever order they need it.",
+      "Way I heard it, a slow river still gets to the sea."
+    ]
+  },
+  arctic: {
+    tales: [
+      "When I was a boy, a fox used to follow my grandfather on his trapline. Never close, always just at the edge of the trees. He never set a snare for it. He said every trapper needs someone keeping an eye on him. When grandfather got old and stopped going out, people say the fox stopped coming too.",
+      "One winter the river froze so clear you could see the fish sleeping under the ice. My sister and I lay on our bellies for an hour, just watching them. Our mother came looking and found us there, red-nosed and grinning. She didn't scold us. She lay down too.",
+      "There was a woman in our village who knitted a scarf every winter for whoever needed it most. Nobody ever asked her for one. Somehow she always knew. The year my father broke his leg, a long blue one was hanging on our door. I still have it in a drawer.",
+      "My uncle got lost in a whiteout once, just a hundred steps from his own cabin. He couldn't see his hands. So he sat down, made himself small, and sang every song he knew. When the wind dropped, he was sitting by his own woodpile. He said the songs walked him home.",
+      "An old man told me the northern lights are the sky remembering summer. All winter it misses the colours, so at night it tries them on again. I know that isn't how it works. But when they come out green and pink like this, I believe it a little.",
+      "One spring a bear woke early and wandered into our camp while we were all asleep. In the morning we found the honey pot empty, the lid set neatly beside it, and paw prints going back into the trees. My father laughed and said, at least he had manners. We bought a bigger lid.",
+      "We had a dog named Kettle, because she whistled through her nose when she slept. She was afraid of almost everything. Squirrels, mittens, her own shadow. But the night my brother fell through the ice on the pond, she ran straight out to him and barked until help came. After that, nobody teased her about the mittens.",
+      "My grandmother kept a little notebook of every first snowfall for fifty years. Just the date and one line. One year she wrote: big flakes, the children ran outside without boots. Another just said: quiet. I read it sometimes. It's the best history book I know.",
+      "A traveller came to our fire one night, half frozen, with nothing to trade. We gave him soup and a place by the stove. In the morning he was gone, but the woodpile was split and stacked higher than we'd left it. Never learned his name. Every winter I stack a little extra, just in case.",
+      "When I was learning to snowshoe, I fell into a drift so deep only my hat showed. My friend laughed so hard he fell in too. We lay there like two fence posts, laughing at the sky, until we were too cold to laugh. Then we walked home wet and happy. Some days are only good because they go wrong."
+    ],
+    sayings: [
+      "My grandmother used to say, there is no bad weather, only the wrong coat.",
+      "An old trapper's saying: the snow tells you who walked here. Walk so you don't mind what it says.",
+      "We have a saying up here. A long winter makes a short memory of summer, so enjoy the fire now.",
+      "My father used to say, split your own wood and it warms you twice.",
+      "Old saying: the river is never in a hurry, and it still carves the valley.",
+      "My uncle would say, when the trail is hard, look at the trees. They have been standing here all winter and they are fine.",
+      "Someone told me once, the darkest month is when the stars are brightest.",
+      "Grandmother's rule: eat warm, sleep warm, and forgive before you go to bed.",
+      "They say the forest is quiet so you can finally hear yourself think.",
+      "An old saying from the north: a friend at the fire is worth more than a full sled."
+    ]
+  }
+};
+function pickStory() {
+  const s = STORIES[state.camp], kind = Math.random() < 0.45 ? 'tales' : 'sayings';
+  const pool = s[kind].filter(l => !talk.told.includes(l));
+  const line = (pool.length ? pool : s[kind])[Math.floor(Math.random() * (pool.length || s[kind].length))];
+  talk.told.push(line); if (talk.told.length > 14) talk.told.shift();
+  return line;
+}
+function tellStory() { if (!ctx) return; talk.next = Date.now() + chatGap(); say(pickStory()); }
 const SPEECH = 'speechSynthesis' in window;
 let voices = [];
-const talk = { on: false, queue: [], idx: 0, nod: 0, gen: 0, next: Infinity, recent: [] };
+const talk = { on: false, queue: [], idx: 0, nod: 0, gen: 0, next: Infinity, recent: [], told: [] };
 function voiceScore(v) {
   return (/^en/i.test(v.lang) ? 100 : 0) + (/en-US/i.test(v.lang) ? 5 : 0)
     + (/(guy|davis|christopher|eric|roger|steffan|tony|andrew|brian|david|mark|george|daniel|fred|ralph|rocko|grandpa|aaron|evan|tom|alex|male)/i.test(v.name) ? 40 : 0)
@@ -2138,6 +2202,7 @@ async function smallTalk() {
   else if (k.s === 'ready' && !state.auto.pot && Math.random() < 0.7) line = c.pot;
   else if (state.wood <= 1 && !state.auto.wood && Math.random() < 0.5) line = c.wood;
   if (!line && Math.random() < 0.2 && await wxCanAuto()) { tellWeather(); return; }
+  if (!line && state.chat.stories && Math.random() < 0.3) line = pickStory();
   if (!line) {
     const pool = LINES[state.camp].filter(l => !talk.recent.includes(l));
     line = pool[Math.floor(Math.random() * pool.length)];
@@ -2458,6 +2523,9 @@ $('bWx').onclick = tellWeather; $('bWx2').onclick = tellWeather;
 $('wxPlace').value = state.weather.place;
 $('wxPlace').onchange = e => { state.weather.place = e.target.value.trim(); WX.loc = null; wxStatus(state.weather.place ? '' : 'Using your location.'); };
 $('wxPlace').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); tellWeather(); } };
+$('chStories').checked = state.chat.stories;
+$('chStories').onchange = e => { state.chat.stories = e.target.checked; };
+$('bStory').onclick = tellStory;
 $('wxTalk').checked = state.weather.talk;
 $('wxTalk').onchange = e => { state.weather.talk = e.target.checked; };
 $('bHush').onclick = hush; $('bHush2').onclick = hush;
@@ -2492,6 +2560,7 @@ addEventListener('keydown', e => {
   else if (['1', '2', '3'].includes(k)) setSeat(+k - 1);
   else if (k === 't') smallTalk();
   else if (k === 'r') tellWeather();
+  else if (k === 'y') tellStory();
   else if (k === 'w') setWatch(!state.watch);
 });
 // look around: drag with mouse or one finger. On touch, a tap on the scene closes the settings sheet or
