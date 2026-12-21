@@ -1351,12 +1351,237 @@ function buildCamp(kind) {
   if (KETTLE) { pot.scale.setScalar(1.35); pot.position.y = 0.12; }
   const st = steam(); pot.add(st); c.pot = pot;
   if (KETTLE) st.position.set(0.1, -0.16, 0);
+  buildWildlife(G, kind);
   camp = c;
   applyShadows(G);
   document.body.dataset.camp = kind;
   $('talkName').textContent = th.talker;
   if (ctx) buildCampAudio();
   updateUI();
+}
+
+/* ---------------- wildlife ----------------
+   Quiet company at the edge of the light, never in the way. By day a fox may trot past and a hawk (a raven in the forest)
+   circles high up now and then. From dusk an owl sits on a dead snag behind the fire (turns its head, blinks, and puffs up
+   when the hoot you hear is his), the fox's eyes catch the firelight when it stops to look at you, and on summer evenings
+   (real date) fireflies drift over the desert. */
+const wild = {};
+window.__wildlife = wild; // headless checks
+const SNAG_POS = new THREE.Vector3(1.8, 0, -7.6), SNAG_TOP = 2.6;
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+const sstep = THREE.MathUtils.smoothstep;
+const darkF = () => 1 - clamp((dayF - 0.35) / 0.15, 0, 1); // 1 at dusk and night, 0 by day
+const flyU = { uTime: { value: 0 }, uScale: snowU.uScale, uO: { value: 0 } };
+const wV = new THREE.Vector3(), wV2 = new THREE.Vector3();
+function eyeShine(col) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+  s.scale.setScalar(0.035); return s;
+}
+function makeSnag(kind) {
+  const m = M(kind === 'cowboy' ? 0x6e655b : 0x4d443b, { roughness: 1 }), g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, SNAG_TOP, 7), m); trunk.position.y = SNAG_TOP / 2; g.add(trunk);
+  for (const [y, len, rz, ry] of [[1.75, 0.9, 0.95, 0.3], [1.15, 0.7, -1.05, -0.4], [2.25, 0.45, 0.7, 2.4]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, len, 5), m); b.geometry.translate(0, len / 2, 0);
+    b.position.y = y; b.rotation.set(0, ry, rz, 'YXZ'); g.add(b);
+  }
+  g.position.copy(SNAG_POS); g.rotation.y = rnd(0, 6.28); return g;
+}
+function makeOwl(kind) {
+  const desert = kind === 'cowboy';
+  const plum = PM(desert ? 0x5e4a38 : 0x77746e), face = PM(desert ? 0xb39a78 : 0xb9b6ae), dark = PM(0x1c1814);
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), plum); body.scale.set(1, 1.5, 0.95); body.position.y = 0.17; g.add(body);
+  const breast = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), PM(desert ? 0x8a7258 : 0x9a968e)); breast.scale.set(0.85, 1.3, 0.75); breast.position.set(0, 0.15, 0.035); g.add(breast);
+  const head = new THREE.Group(); head.position.y = 0.36; g.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), plum); skull.scale.set(1.05, 0.9, 0.95); head.add(skull);
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 8), face); disc.scale.set(1.1, 0.95, 0.35); disc.position.z = 0.068; head.add(disc);
+  const iris = PM(0xf0b020, { emissive: 0xffa000, emissiveIntensity: 0.3, roughness: 0.3 }), eyes = [];
+  for (const s of [-1, 1]) {
+    const e = new THREE.Group(); e.position.set(s * 0.035, 0.012, 0.088); head.add(e); eyes.push(e);
+    e.add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), iris));
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), dark); p.position.z = 0.014; e.add(p);
+    if (desert) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.075, 6), plum); t.position.set(s * 0.06, 0.08, -0.005); t.rotation.z = -s * 0.35; head.add(t); }
+  }
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 6), PM(0x3a342c)); beak.rotation.x = Math.PI / 2 + 0.7; beak.position.set(0, -0.018, 0.1); head.add(beak);
+  return { g, body, head, eyes, yaw: 0, target: 0, tilt: 0, next: 2, blink: 4, hootAt: null };
+}
+function makeFox(kind) {
+  const red = kind !== 'cowboy'; // red fox in the snow, grey fox in the desert
+  const fur = PM(red ? 0xa24c22 : 0x7d776d), pale = PM(0xe6ddcc), dark = PM(0x2b221d);
+  const g = new THREE.Group(), body = new THREE.Group(); body.position.y = 0.29; g.add(body);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.32, 4, 10), fur); torso.rotation.x = Math.PI / 2; torso.scale.set(0.85, 1, 0.95); body.add(torso);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), pale); chest.scale.set(0.9, 1, 0.8); chest.position.set(0, -0.035, 0.19); body.add(chest);
+  const head = new THREE.Group(); head.position.set(0, 0.1, 0.27); body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 9), fur); skull.scale.set(1, 0.85, 1.05); head.add(skull);
+  const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), pale); cheek.scale.set(1, 0.6, 1); cheek.position.set(0, -0.035, 0.04); head.add(cheek);
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.13, 8), fur); snout.rotation.x = Math.PI / 2; snout.position.set(0, -0.02, 0.1); head.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 5), dark); nose.position.set(0, -0.02, 0.165); head.add(nose);
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.085, 6), fur); ear.scale.z = 0.5; ear.rotation.z = -s * 0.25; ear.position.set(s * 0.042, 0.075, -0.01); head.add(ear);
+    const e = eyeShine(0xc8ff7a); e.position.set(s * 0.03, 0.012, 0.064); head.add(e); eyes.push(e);
+  }
+  const tail = new THREE.Group(); tail.position.set(0, 0.03, -0.24); body.add(tail);
+  const brush = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.26, 4, 8), fur); brush.rotation.x = Math.PI / 2; brush.position.z = -0.17; tail.add(brush);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), red ? pale : dark); tip.position.z = -0.33; tail.add(tip);
+  const legs = [];
+  for (const [x, z, ph] of [[-0.055, 0.17, 0], [0.055, 0.17, Math.PI], [-0.055, -0.17, Math.PI], [0.055, -0.17, 0]]) {
+    const hip = new THREE.Group(); hip.position.set(x, -0.03, z); body.add(hip);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.022, 0.14, 6), fur); thigh.position.y = -0.06; hip.add(thigh);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.015, 0.26, 6), dark); leg.position.y = -0.13; hip.add(leg);
+    legs.push({ hip, ph });
+  }
+  g.visible = false;
+  return { g, body, head, tail, eyes, legs, st: 'away', wait: rnd(45, 120), s: 0, gait: 0, ph: 0, yaw: 0, look: 0 };
+}
+function makeBird(kind) {
+  const mat = new THREE.MeshBasicMaterial({ color: kind === 'cowboy' ? 0x3a2c22 : 0x121216, side: THREE.DoubleSide });
+  const tri = v => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return new THREE.Mesh(geo, mat); };
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.36, 2, 6), mat); body.rotation.x = Math.PI / 2; g.add(body);
+  g.add(tri([0, 0, -0.18, -0.1, 0, -0.42, 0.1, 0, -0.42]));
+  const wings = [-1, 1].map(s => {
+    const w = new THREE.Group(); w.position.x = s * 0.03; g.add(w);
+    w.add(tri([0, 0, 0.12, 0, 0, -0.12, s * 0.66, 0, -0.1, 0, 0, 0.12, s * 0.66, 0, -0.1, s * 0.62, 0, 0.04])); return { w, s };
+  });
+  g.visible = false;
+  return { g, wings, raven: kind !== 'cowboy', st: 'away', wait: rnd(60, 180), flap: 0, nextFlap: 3 };
+}
+function buildWildlife(G, kind) {
+  const snag = makeSnag(kind); G.add(snag);
+  const owl = makeOwl(kind); owl.g.position.y = SNAG_TOP; snag.add(owl.g);
+  owl.g.rotation.y = Math.atan2(-SNAG_POS.x, -SNAG_POS.z) - snag.rotation.y; // faces the fire
+  owl.pos = SNAG_POS.clone().setY(SNAG_TOP + 0.4);
+  const fox = makeFox(kind); G.add(fox.g);
+  const bird = makeBird(kind); G.add(bird.g);
+  let flies = null;
+  if (kind === 'cowboy') {
+    const n = 70, p = new Float32Array(n * 3), s = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = rnd(3.8, 16); p[i * 3] = Math.cos(a) * r; p[i * 3 + 1] = rnd(0.2, 1.6); p[i * 3 + 2] = Math.sin(a) * r; s[i] = Math.random(); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aSeed', new THREE.BufferAttribute(s, 1));
+    const m = new THREE.ShaderMaterial({
+      uniforms: flyU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float uTime,uScale,uO; attribute float aSeed; varying float vB;
+        void main(){ vec3 p=position; float t=uTime*0.15+aSeed*40.0;
+          p.x+=sin(t*1.3)*0.8+sin(t*2.9+aSeed)*0.3; p.z+=cos(t*1.1+aSeed*7.0)*0.8; p.y+=sin(t*1.7+aSeed*3.0)*0.25;
+          float c=fract(uTime/(3.0+aSeed*4.0)+aSeed*13.0); vB=smoothstep(0.0,0.05,c)*smoothstep(0.22,0.07,c)*uO;
+          vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=max(2.0,0.07*uScale/-mv.z); gl_Position=projectionMatrix*mv; }`,
+      fragmentShader: `varying float vB; void main(){ float d=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.05,d)*vB; gl_FragColor=vec4(vec3(1.7,2.1,0.5)*a,1.0); }`
+    });
+    flies = new THREE.Points(geo, m); flies.frustumCulled = false; flies.visible = false; G.add(flies);
+  }
+  Object.assign(wild, { G, kind, owl, fox, bird, flies, obstacles: null, summerT: 0, summer: false });
+}
+// the owl's hoot comes from the snag (and he puffs up) more often than not; otherwise it's another owl further off
+function owlCall(t, now) {
+  const o = wild.owl;
+  if (o && o.g.visible && Math.random() < 0.65) { o.hootAt = clockT + (t - now); return o.pos; }
+  return farPos(12, 20, 4);
+}
+// things the fox walks round: everything in the camp between 3 and 15 m out
+function foxObstacles() {
+  const out = [], box = new THREE.Box3(), size = new THREE.Vector3();
+  for (const o of wild.G.children) {
+    if (o === wild.fox.g || o === wild.bird.g || o.isPoints) continue;
+    const r0 = Math.hypot(o.position.x, o.position.z); if (r0 < 3 || r0 > 15) continue;
+    box.setFromObject(o); if (box.isEmpty()) continue; box.getSize(size);
+    const c = box.getCenter(wV), r = Math.max(size.x, size.z) / 2; if (r > 6) continue;
+    out.push([c.x, c.z, r]);
+  }
+  return out;
+}
+function foxAt(p, s, out) {
+  const a = p.c + p.dir * p.span * (s * 2 - 1), r = p.R + 5 * (1 - sstep(s, 0, 0.18)) + 5 * sstep(s, 0.82, 1);
+  return out.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+}
+function startFox(F) {
+  wild.obstacles ??= foxObstacles();
+  const cam = Math.atan2(camera.position.z, camera.position.x);
+  for (let k = 0; k < 16; k++) {
+    const p = { c: cam + Math.PI + rnd(-0.6, 0.6), R: rnd(6.2, 8.5), dir: Math.random() < 0.5 ? 1 : -1, span: rnd(0.75, 1.05) };
+    let clear = true;
+    for (let s = 0; s <= 1 && clear; s += 0.02) { foxAt(p, s, wV2); for (const [x, z, r] of wild.obstacles) if (Math.hypot(wV2.x - x, wV2.z - z) < r + 0.35) { clear = false; break; } }
+    if (!clear) continue;
+    Object.assign(F, { path: p, s: 0, len: 2 * p.span * p.R + 10, pauseAt: rnd(0.35, 0.65), paused: false, st: 'walk', gait: 1, look: 0 });
+    foxAt(p, 0, F.g.position); foxAt(p, 0.01, wV2); F.yaw = Math.atan2(wV2.x - F.g.position.x, wV2.z - F.g.position.z);
+    F.g.visible = true; return true;
+  }
+  return false;
+}
+function updateFox(F, dt, t, dark) {
+  if (F.st === 'away') { F.wait -= dt; if (F.wait <= 0 && !startFox(F)) F.wait = 20; return; }
+  if (F.st === 'walk') {
+    if (!F.paused && F.s >= F.pauseAt) { F.st = 'stop'; F.paused = true; F.pause = rnd(5, 9); F.sniff = Math.random() < 0.5 ? rnd(1.5, 3) : 0; }
+    else { F.s += 0.9 * dt / F.len; if (F.s >= 1) { F.st = 'away'; F.g.visible = false; F.wait = rnd(240, 540); return; } }
+  } else { F.pause -= dt; F.sniff -= dt; if (F.pause <= 0) F.st = 'walk'; }
+  const walking = F.st === 'walk', k = 1 - Math.exp(-dt * 4);
+  F.gait = lerp(F.gait, walking ? 1 : 0, k); F.look = lerp(F.look, walking || F.sniff > 0 ? 0 : 1, k);
+  foxAt(F.path, F.s, F.g.position); foxAt(F.path, Math.min(1, F.s + 0.01), wV2);
+  const dx = wV2.x - F.g.position.x, dz = wV2.z - F.g.position.z;
+  const hd = dx * dx + dz * dz > 1e-8 ? Math.atan2(dx, dz) : F.yaw;
+  const toCam = Math.atan2(camera.position.x - F.g.position.x, camera.position.z - F.g.position.z);
+  const want = hd + clamp(wrapA(toCam - hd), -1.4, 1.4) * 0.5 * F.look; // half the turn with the body, the rest with the head
+  F.yaw += wrapA(want - F.yaw) * Math.min(1, dt * 5); F.g.rotation.y = F.yaw;
+  F.ph += dt * 11 * F.gait;
+  for (const L of F.legs) L.hip.rotation.x = Math.sin(F.ph + L.ph) * 0.5 * F.gait;
+  F.body.position.y = 0.29 + Math.abs(Math.sin(F.ph)) * 0.012 * F.gait;
+  const sniff = !walking && F.sniff > 0 ? 1 : 0;
+  F.head.rotation.x = lerp(F.head.rotation.x, sniff ? 0.75 : walking ? 0.15 + Math.sin(F.ph * 2) * 0.03 : -0.1, k);
+  F.head.rotation.y = lerp(F.head.rotation.y, clamp(wrapA(toCam - F.yaw), -1.1, 1.1) * F.look, k);
+  F.tail.rotation.x = lerp(-0.5, -0.2, F.gait) + Math.sin(F.ph) * 0.04; F.tail.rotation.y = Math.sin(t * 1.3) * 0.25 * (1 - F.gait);
+  // eyeshine: only when it looks your way, after dark
+  F.head.getWorldDirection(wV); F.head.getWorldPosition(wV2); const face = wV.dot(wV2.sub(camera.position).negate().normalize());
+  const o = dark * sstep(face, 0.6, 0.95) * (0.4 + 0.6 * Math.min(fireVis, 1)) * 0.9;
+  for (const e of F.eyes) e.material.opacity = o;
+}
+function updateOwl(O, dt, t, dark) {
+  O.g.visible = dark > 0.5; if (!O.g.visible) return;
+  if ((O.next -= dt) <= 0) {
+    const r = Math.random(), base = O.g.rotation.y + O.g.parent.rotation.y;
+    O.target = r < 0.35 ? clamp(wrapA(Math.atan2(camera.position.x - SNAG_POS.x, camera.position.z - SNAG_POS.z) - base), -1.8, 1.8) : r < 0.55 ? 0 : rnd(-1.8, 1.8);
+    O.tilt = Math.random() < 0.25 ? rnd(-0.3, 0.3) : 0; O.next = rnd(3, 11);
+  }
+  O.yaw += (O.target - O.yaw) * (1 - Math.exp(-dt * 9)); // owls snap their heads round, then hold still
+  O.head.rotation.y = O.yaw; O.head.rotation.z = lerp(O.head.rotation.z, O.tilt, 1 - Math.exp(-dt * 6));
+  if ((O.blink -= dt) <= -0.14) O.blink = rnd(3, 9);
+  for (const e of O.eyes) e.scale.y = O.blink < 0 ? 0.15 : 1;
+  let puff = 0;
+  if (O.hootAt !== null) {
+    const h = clockT - O.hootAt;
+    for (const [d, l] of [[0, 0.35], [0.6, 0.14], [0.8, 0.18], [1.45, 0.5]]) if (h > d && h < d + l) puff = Math.sin(Math.PI * (h - d) / l);
+    if (h > 2.2) O.hootAt = null;
+  }
+  O.body.scale.z = 0.95 + 0.15 * puff; O.head.rotation.x = 0.2 * puff;
+}
+function updateBird(B, dt, t, dark) {
+  if (B.st === 'away') {
+    if ((B.wait -= dt) > 0) return;
+    if (dark > 0.2) { B.wait = 60; return; }
+    camera.getWorldDirection(wV); const f = Math.atan2(wV.z, wV.x), s = Math.random() < 0.5 ? 1 : -1, d = 80;
+    Object.assign(B, { st: 'fly', u: 0, life: rnd(220, 320), c0: new THREE.Vector3(Math.cos(f - s * 0.8) * d, 0, Math.sin(f - s * 0.8) * d),
+      c1: new THREE.Vector3(Math.cos(f + s * 0.8) * d, 0, Math.sin(f + s * 0.8) * d), h: rnd(11, 18), r: rnd(10, 18), w: (Math.random() < 0.5 ? 1 : -1) * rnd(0.1, 0.16), a: rnd(0, 6.28) });
+    B.g.visible = true;
+  }
+  if ((B.u += dt / B.life) >= 1) { B.st = 'away'; B.g.visible = false; B.wait = rnd(300, 700); return; }
+  B.a += B.w * dt;
+  const c = wV.lerpVectors(B.c0, B.c1, B.u), dv = B.r * B.w;
+  B.g.position.set(c.x + Math.cos(B.a) * B.r, B.h + Math.sin(t * 0.1) * 1.5, c.z + Math.sin(B.a) * B.r);
+  const vx = -Math.sin(B.a) * dv + (B.c1.x - B.c0.x) / B.life, vz = Math.cos(B.a) * dv + (B.c1.z - B.c0.z) / B.life;
+  B.g.rotation.set(0, Math.atan2(vx, vz), Math.sign(B.w) * 0.35, 'YXZ');
+  if ((B.nextFlap -= dt) <= 0) { B.flap = B.raven ? rnd(1, 2) : 1.2; B.nextFlap = B.raven ? rnd(3, 6) : rnd(6, 14); }
+  B.flap = Math.max(0, B.flap - dt);
+  const beat = B.flap > 0 ? Math.sin(t * (B.raven ? 11 : 14)) * 0.55 : 0, dih = B.raven ? 0.04 : 0.14;
+  for (const { w, s } of B.wings) w.rotation.z = s * (dih + beat);
+}
+function updateWildlife(dt, t) {
+  if (!wild.G || wild.G !== camp?.G) return;
+  const dark = darkF();
+  updateOwl(wild.owl, dt, t, dark); updateFox(wild.fox, dt, t, dark); updateBird(wild.bird, dt, t, dark);
+  if (wild.flies) {
+    if ((wild.summerT -= dt) <= 0) { const m = new Date().getMonth(); wild.summer = m >= 5 && m <= 7; wild.summerT = 60; }
+    flyU.uO.value = lerp(flyU.uO.value, wild.summer ? dark : 0, Math.min(1, dt * 0.5)); flyU.uTime.value = t;
+    wild.flies.visible = flyU.uO.value > 0.01;
+  }
 }
 
 /* ---------------- sky & time of day ---------------- */
@@ -1632,7 +1857,7 @@ function schedule() {
     else { const p = farPos(35, 60, 1); const n = 1 + Math.floor(rnd(0, 3)); for (let i = 0; i < n; i++) howl(t + i * rnd(0.6, 1.4), p.clone().add(new THREE.Vector3(rnd(-4, 4), 0, rnd(-4, 4))), rnd(360, 470), rnd(1.4, 2.4)); }
     A.next.critter = now + rnd(80, 220);
   }
-  if (state.camp === 'cowboy' && A.next.owl < until) { if (night > 0.5) hoot(Math.max(A.next.owl, now + 0.05), farPos(12, 20, 4)); A.next.owl = now + rnd(60, 160); }
+  if (A.next.owl < until) { if (night > 0.5) { const t = Math.max(A.next.owl, now + 0.05); hoot(t, owlCall(t, now)); } A.next.owl = now + rnd(60, 160); }
   if (state.camp === 'arctic' && A.next.crack < until) { iceCrack(Math.max(A.next.crack, now + 0.05), farPos(30, 80, 0)); A.next.crack = now + rnd(45, 150); }
   // chopping
   if (state.gather > 0) { if (A.next.chop < now) A.next.chop = now + 0.05; while (A.next.chop < until) { sfx.chop(A.next.chop); A.next.chop += rnd(0.75, 0.95); } }
@@ -2379,6 +2604,7 @@ function frame(now) {
     if (talk.src && A.vAn) { A.vAn.getFloatTimeDomainData(A.vBuf); let s2 = 0; for (const v of A.vBuf) s2 += v * v; talk.nod = Math.max(talk.nod, Math.min(1, Math.sqrt(s2 / A.vBuf.length) * 7)); }
     const cx = { play: clamp(mus.slow * 40, 0, 1), hit: mus.hit, rms: mus.rms, night: 1 - dayF };
     for (const P of camp.people) updatePerson(P, dt, t, cx);
+    updateWildlife(dt, t);
   }
   // camera
   const S = SEATS[state.seat];
