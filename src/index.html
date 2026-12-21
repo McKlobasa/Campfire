@@ -69,19 +69,30 @@ body[data-camp=arctic] #start h1{font:600 44px/1.05 Rubik,sans-serif;letter-spac
 .btns{display:flex;gap:6px;flex-wrap:wrap}
 .btns button,.seg button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:13px;min-height:34px}
 @media (hover:hover){.btns button:hover:not(:disabled),.seg button:hover{border-color:var(--acc)}}
-#hudTog{position:absolute;top:6px;right:6px;width:36px;height:30px;border:0;border-radius:8px;background:none;color:var(--mute);font-size:15px;line-height:1;padding:0}
-#hud section:first-of-type .row{padding-right:34px}
-#hud.min{width:auto;min-width:190px;cursor:pointer;padding:10px 14px 4px}
-#hud.min section{border:0;padding:0}
-#hud.min section:not(:first-of-type),#hud.min .btns,#hud.min .tg,#hud.min #stats{display:none}
-#hud.min .bar{margin-bottom:6px}
-#hud.min #hudTog{transform:rotate(180deg)}
-@media (pointer:coarse){.btns button,.seg button{min-height:42px;padding:8px 12px}.tg{min-height:34px}.tg input{width:20px;height:20px}#hudTog{width:44px;height:38px;top:2px;right:2px}}
+@media (pointer:coarse){.btns button,.seg button{min-height:42px;padding:8px 12px}.tg{min-height:34px}.tg input{width:20px;height:20px}}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tg{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:8px;cursor:pointer}
 .tg input{accent-color:var(--acc);width:16px;height:16px;margin:0}
-#stats{margin:8px 0 0;font-size:12px;color:var(--mute)}
+#stats,#hudLine,#hint{margin:6px 0 0;font-size:12px;color:var(--mute)}
+#hudLine{font-size:13px;color:var(--ink);margin-top:0}
+#hud{width:auto;min-width:210px;max-width:min(300px,calc(100vw - 32px))}
+#hint{border-top:1px solid var(--line);padding-top:6px}
+#tip{position:fixed;left:0;top:0;pointer-events:none;z-index:4;background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#tip.on{opacity:1}
+#pop{position:fixed;left:0;top:0;width:300px;max-width:calc(100vw - 24px);background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;z-index:4;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#pop>div[data-pop]{display:none}
+#pop[data-kind=fire]>[data-pop=fire],#pop[data-kind=wood]>[data-pop=wood],#pop[data-kind=pot]>[data-pop=pot],#pop[data-kind=talker]>[data-pop=talker],#pop[data-kind=musician]>[data-pop=musician],#pop[data-kind=friend]>[data-pop=friend],#pop[data-kind=watch]>[data-pop=watch]{display:block}
+#popHead{display:flex;align-items:baseline;gap:8px;margin:-2px -6px 8px 0}
+#popHead b{font-size:15px}
+#popLbl{flex:1;color:var(--mute);font-size:13px}
+#popX{width:36px;height:30px;border:0;border-radius:8px;background:none;font-size:20px;line-height:1;padding:0;color:var(--mute);align-self:center}
+#pop .note{margin:6px 0 0;font-size:12px;color:var(--mute)}
+#pop .note:first-child{margin:0 0 8px}
+#pop .seg{margin-top:8px}
+#pop .btns+.btns{margin-top:0}
+#sayText{width:100%;margin:8px 0 6px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:16px;resize:vertical}
+@media(max-width:760px){#pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:16px 16px 0 0;border-bottom:0;padding:12px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}}
 #top{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;z-index:3}
 #top button.on{border-color:var(--acc)}
 #top button{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;min-height:38px}
@@ -95,33 +106,56 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </style>
 <div id="ui">
   <div id="hud">
-    <button id="hudTog" aria-expanded="true" aria-label="Collapse camp controls" title="Collapse">&#9662;</button>
-    <section>
-      <div class="row"><b>Fire</b><span id="fireLbl">Steady</span></div>
-      <div class="bar"><i id="fireBar"></i></div>
-      <div class="btns"><button id="bLog">Add log<kbd>L</kbd></button><button id="bKin">Kindling<kbd>K</kbd></button></div>
-      <label class="tg"><input type="checkbox" id="aFire"> Friend tends the fire</label>
-    </section>
-    <section>
-      <div class="row"><b>Woodpile</b><span id="woodLbl"></span></div>
-      <div class="btns"><button id="bGather">Gather wood<kbd>G</kbd></button></div>
-      <label class="tg"><input type="checkbox" id="aWood"> Restock slowly by itself</label>
-    </section>
-    <section>
-      <div class="row"><b id="potName">Coffee pot</b><span id="potLbl"></span></div>
-      <div class="btns"><button id="bPot">Brew coffee<kbd>P</kbd></button></div>
-      <label class="tg"><input type="checkbox" id="aPot"> Friend minds the pot</label>
-    </section>
-    <section style="border:0;padding-bottom:0">
-      <div class="row"><b id="talkName">Old-timer</b><span id="talkLbl"></span></div>
-      <div class="btns"><button id="bChat">Chat<kbd>T</kbd></button><button id="bWx">Weather<kbd>R</kbd></button><button id="bHush">Hush</button></div>
-    </section>
+    <div class="row"><b>Fire</b><span id="fireLbl">Steady</span></div>
+    <div class="bar"><i id="fireBar"></i></div>
+    <p id="hudLine"></p>
     <p id="stats"></p>
+    <p id="hint"><span class="mouse-only">Click the people and things around the fire. Drag a log from the woodpile onto it.</span><span class="touch-only">Tap the people and things around the fire. Drag a log from the woodpile onto it.</span></p>
   </div>
   <div id="top">
-    <button id="bWatch" aria-pressed="false" title="Take out the pocket watch (W)">Watch</button>
     <button id="bPanel" aria-expanded="false">Music &amp; settings</button>
     <button id="bHide" title="Hide controls (H)">Hide</button>
+  </div>
+</div>
+<div id="tip" aria-hidden="true"></div>
+<div id="pop" hidden role="dialog" aria-labelledby="popTitle">
+  <div id="popHead"><b id="popTitle"></b><span id="popLbl"></span><button id="popX" aria-label="Close">&times;</button></div>
+  <div data-pop="fire">
+    <div class="btns"><button id="bLog">Add log<kbd>L</kbd></button><button id="bKin">Kindling<kbd>K</kbd></button></div>
+    <label class="tg"><input type="checkbox" data-auto="fire"> Friend tends the fire</label>
+  </div>
+  <div data-pop="wood">
+    <p class="note">Drag a log from the pile onto the fire.</p>
+    <div class="btns"><button id="bGather">Gather wood<kbd>G</kbd></button></div>
+    <label class="tg"><input type="checkbox" data-auto="wood"> Restock slowly by itself</label>
+  </div>
+  <div data-pop="pot">
+    <div class="btns"><button id="bPot">Brew coffee<kbd>P</kbd></button></div>
+    <label class="tg"><input type="checkbox" data-auto="pot"> Friend minds the pot</label>
+  </div>
+  <div data-pop="talker">
+    <div class="btns"><button id="bChat">Small talk<kbd>T</kbd></button><button id="bStory">A story<kbd>Y</kbd></button><button id="bWx">Weather<kbd>R</kbd></button><button id="bHush">Hush</button></div>
+    <div class="seg" id="chatSeg">
+      <button data-chat="off">Quiet</button>
+      <button data-chat="sometimes">Now and then</button>
+      <button data-chat="often">Chatty</button>
+    </div>
+    <textarea id="sayText" rows="3" placeholder="Type or paste anything and he'll read it to you."></textarea>
+    <div class="btns"><button id="bSay">Tell it</button><button data-open="voice">Voice &amp; weather settings</button></div>
+    <p id="sayStatus" class="note"></p>
+  </div>
+  <div data-pop="musician">
+    <div class="btns"><button data-m="demo">Demo guitar</button><button data-m="off">No music</button><button data-open="music">Play my own music&hellip;</button></div>
+  </div>
+  <div data-pop="friend">
+    <p class="note">He looks after the camp while you work.</p>
+    <label class="tg"><input type="checkbox" data-auto="fire"> Tends the fire</label>
+    <label class="tg"><input type="checkbox" data-auto="pot"> Minds the pot</label>
+    <label class="tg"><input type="checkbox" data-auto="wood"> Restocks the woodpile</label>
+  </div>
+  <div data-pop="watch">
+    <div class="btns"><button data-focus="25">Focus 25 min</button><button data-focus="50">Focus 50 min</button><button id="bFocusStop">Stop timer</button></div>
+    <p class="note">The old-timer tells you when it's time for a break, and when the break is over.</p>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -144,7 +178,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .mx input{width:100%;accent-color:var(--acc)}
 #voiceSel,#kVoiceSel{width:100%;margin-top:8px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;font-size:13px}
 #wxPlace{width:100%;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit;font-size:16px;margin-top:8px}
-#sayText{width:100%;margin-top:10px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:16px;resize:vertical}
 </style>
 <div id="panel" hidden role="dialog" aria-label="Music and settings">
   <div id="panelHead"><b>Music &amp; settings</b><button id="bClose" aria-label="Close settings">&times;</button></div>
@@ -159,13 +192,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <p id="mStatus"></p>
   <p><b>Share a tab:</b> open Spotify's web player in another Chrome tab, pick it here and keep "Also share tab audio" on. <b>Audio input:</b> set Spotify's output to a virtual cable (VB-Cable, BlackHole) and pick the cable here.</p>
 
-  <h3>Chatter</h3>
-  <div class="seg" id="chatSeg">
-    <button data-chat="off">Quiet</button>
-    <button data-chat="sometimes">Now and then</button>
-    <button data-chat="often">Chatty</button>
-  </div>
-  <div class="seg" id="engSeg" style="margin-top:6px">
+  <h3 id="voiceH">Old-timer&rsquo;s voice</h3>
+  <p style="margin:0 0 8px">Click the old-timer by the fire for small talk, stories, the weather or to read something out.</p>
+  <div class="seg" id="engSeg">
     <button data-eng="kokoro">Natural voice</button>
     <button data-eng="browser">Browser voice</button>
   </div>
@@ -180,19 +209,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <label class="tg"><input type="checkbox" id="chDrawl"> Add a drawl to pasted text</label>
   <label class="tg"><input type="checkbox" id="chCaps"> Show captions</label>
   <label class="tg"><input type="checkbox" id="chStories"> Tell stories and old sayings now and then</label>
-  <textarea id="sayText" rows="4" placeholder="Paste anything here and he'll read it to you."></textarea>
-  <div class="btns" style="margin-top:6px"><button id="bSay">Tell it</button><button id="bTest">Small talk</button><button id="bStory">A story</button><button id="bHush2">Hush</button></div>
-  <p id="sayStatus"></p>
 
   <h3>Weather</h3>
-  <p style="margin-top:0">Ask the old-timer how the weather looks where you are. He reads it from Open-Meteo, no AI and no account.</p>
+  <p style="margin-top:0">Ask the old-timer how the weather looks where you are (press Enter here, or click him). He reads it from Open-Meteo, no AI and no account.</p>
   <input id="wxPlace" type="text" autocomplete="off" spellcheck="false" placeholder="Your location (or type a town)" aria-label="Weather location">
   <div class="seg" id="wxUnitSeg" style="margin-top:6px">
     <button data-wxu="c">Celsius</button>
     <button data-wxu="f">Fahrenheit</button>
   </div>
   <label class="tg"><input type="checkbox" id="wxTalk"> Bring up the weather in small talk</label>
-  <div class="btns" style="margin-top:6px"><button id="bWx2">Tell me the weather</button></div>
   <p id="wxStatus"></p>
 
   <h3>Mixer</h3>
@@ -230,8 +255,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <div class="btns"><button id="bFull">Full screen</button></div>
   <label class="tg" id="awakeRow"><input type="checkbox" id="chAwake"> Keep the screen awake</label>
   <p>Cowboys: <a href="https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9" style="color:inherit">Western Cowboy (Rigged)</a> by <a href="https://sketchfab.com/stevedaman" style="color:inherit">human being</a>, <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured and reshaped per character. Guitar: <a href="https://sketchfab.com/3d-models/national-duolian-resonator-guitar-538ae81375ad4c32a8346633c67675fb" style="color:inherit">National Duolian resonator guitar</a> by <a href="https://sketchfab.com/AndreuMartiBas" style="color:inherit">AndreuMartiBas</a>, CC BY 4.0. Trees: <a href="https://sketchfab.com/3d-models/low-poly-winter-tree-pack-824b124215fe4e459b895c9a5ff6f5a5" style="color:inherit">Low Poly Winter Tree Pack</a> by <a href="https://sketchfab.com/99.Miles" style="color:inherit">99.Miles</a>. Rocks: <a href="https://sketchfab.com/norgeotloic" style="color:inherit">Lowpoly Rocks - 1</a> by Loïc Norgeot. Logs: <a href="https://sketchfab.com/oneironauticus" style="color:inherit">Wooden Logs - Asset Pack</a> by Samuel Francis Johnson (Oneironauticus). Kettle: <a href="https://sketchfab.com/bloooob" style="color:inherit">Kettle</a> by bloooob. All CC BY 4.0. Pocket watch: <a href="https://sketchfab.com/3d-models/old-pocket-watch-4d253a5aa014454f808e61c7d2d3ecbe" style="color:inherit">Old Pocket Watch</a> by <a href="https://sketchfab.com/StarTrekGuy" style="color:inherit">Robin Butler</a>, <a href="http://creativecommons.org/licenses/by-nc/4.0/" style="color:inherit">CC BY-NC 4.0</a>. Weather data: <a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>, CC BY 4.0.</p>
-  <p class="mouse-only">Drag to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, W pocket watch, Y story, 1–3 seats, H hide.</p>
-  <p class="touch-only">Drag to look around, double-tap to recenter. Tap the scene to hide or show the controls.</p>
+  <p class="mouse-only">Click the old-timer, the musician, your friend, the fire, the woodpile, the pot or the pocket watch for what they can do. Drag a log from the woodpile onto the fire. Drag the scene to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, T small talk, Y story, R weather, W pocket watch, 1–3 seats, H hide, Esc close.</p>
+  <p class="touch-only">Tap the old-timer, the musician, your friend, the fire, the woodpile, the pot or the pocket watch for what they can do. Drag a log from the woodpile onto the fire. Drag to look around, double-tap to recenter. Tap an empty spot to hide or show the controls.</p>
 </div>
 
 <script id="cowboyGlb" type="application/octet-stream">__COWBOY_GLB__</script>
@@ -267,7 +292,8 @@ const DEF = {
   cups: 0, burned: 0, musicMode: 'demo',
   chat: { freq: 'sometimes', engine: 'kokoro', kvoice: 'am_michael', gpu: true, voice: '', depth: 0.92, rate: 0.92, captions: true, drawl: false, stories: true },
   sky: 'clock', fps: 30, quality: 'low', seat: 0,
-  hud: true, awake: false, watch: false,
+  awake: false, tipSeen: false,
+  focus: { end: 0, kind: '', len: 0 },
   weather: { place: '', units: 'c', talk: true },
   mix: { master: 0.8, music: 0.85, fire: 0.75, nature: 0.6, critters: 0.55, voice: 0.9, spatial: 0.85 },
   savedAt: Date.now()
@@ -287,10 +313,8 @@ function loadState() {
   if (h && h.savedAt && (!s || h.savedAt > s.savedAt)) s = h;
   return merge(structuredClone(DEF), s || {});
 }
-const firstVisit = !localStorage.getItem(KEY);
 const state = loadState();
-// phones start with the camp controls folded down to the fire gauge
-if (firstVisit && matchMedia('(max-width:760px),(max-height:500px)').matches) state.hud = false;
+if (state.focus.end && Date.now() > state.focus.end + 120000) state.focus = { end: 0, kind: '', len: 0 }; // a timer that ran out while you were away
 function save() {
   state.savedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -509,13 +533,13 @@ for (let i = 0; i < 11; i++) {
 /* ---------------- positions ---------------- */
 const MUS_POS = new THREE.Vector3(-0.9, 0, -2.4);
 const FRIEND_POS = new THREE.Vector3(2.6, 0, -1.4);
-const WOOD_POS = new THREE.Vector3(2.9, 0, 1.8);
+const WOOD_POS = new THREE.Vector3(1.45, 0, 0.2); // in view from the default seat, so a log can be dragged straight to the fire
 const POT_POS = new THREE.Vector3(0.6, 0.17, 0.42);
 const TALK_POS = new THREE.Vector3(-1.0, 0, 1.9);
 const SEATS = [
-  { name: 'Across the fire', pos: [0.5, 1.05, 3.0], look: [-0.35, 0.6, -0.9] },
-  { name: 'Beside the musician', pos: [-2.6, 1.05, -0.6], look: [0.1, 0.55, -1.1] },
-  { name: 'By the woodpile', pos: [2.1, 1.05, 2.8], look: [-0.5, 0.55, -0.7] }
+  { name: 'Across the fire', pos: [0.5, 1.05, 3.0], look: [-0.35, 0.6, -0.9], watch: [0.95, 0.48] },
+  { name: 'Beside the musician', pos: [-2.6, 1.05, -0.6], look: [0.1, 0.55, -1.1], watch: [1.0, 0.62] },
+  { name: 'By the woodpile', pos: [2.1, 1.05, 2.8], look: [-0.5, 0.55, -0.7], watch: [0.95, 0.3] }
 ];
 const faceFire = (o, p) => { o.position.copy(p); o.rotation.y = Math.atan2(-p.x, -p.z); };
 
@@ -1355,7 +1379,6 @@ function buildCamp(kind) {
   camp = c;
   applyShadows(G);
   document.body.dataset.camp = kind;
-  $('talkName').textContent = th.talker;
   if (ctx) buildCampAudio();
   updateUI();
 }
@@ -1666,7 +1689,7 @@ function sim(dt, live) {
 let lastSim = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = Math.min(5, (now - lastSim) / 1000); lastSim = now;
-  sim(dt, true); applySky(); updateUI(); chatterTick();
+  sim(dt, true); applySky(); updateUI(); focusTick(); chatterTick();
 }, 500);
 setInterval(save, 5000);
 addEventListener('beforeunload', save);
@@ -1755,7 +1778,6 @@ function buildCampAudio() {
       })
     : [];
   const w = T().wind;
-  $('talkName').textContent = T().talker;
   A.windG.gain.setTargetAtTime(w, ctx.currentTime, 2); A.windMod.gain.setTargetAtTime(w * 0.7, ctx.currentTime, 2);
 }
 function applyMix(tc = 0.05) {
@@ -2083,7 +2105,7 @@ function showSub(text) {
 function hideSub() { $('sub').classList.remove('on'); }
 function talkStatus() {
   $('sayStatus').textContent = talk.on ? (talk.queue.length > 1 ? `Reading ${Math.min(talk.idx + 1, talk.queue.length)} of ${talk.queue.length}` : 'Talking\u2026') : '';
-  $('talkLbl').textContent = talk.on ? 'Talking' : { off: 'Quiet', sometimes: 'Chats now and then', often: 'Chatty' }[state.chat.freq];
+  paintPop();
 }
 const chatGap = () => (state.chat.freq === 'often' ? rnd(90, 180) : rnd(240, 480)) * 1000;
 /* Kokoro: neural voice running in a worker, 100% on this computer */
@@ -2481,12 +2503,15 @@ const finalPass = new ShaderPass({
 composer.addPass(finalPass);
 /* ---------------- pocket watch ----------------
    "Old Pocket Watch" by Robin Butler (StarTrekGuy) on Sketchfab, CC BY-NC 4.0.
-   Held up in the bottom-right corner and showing the browser's real time (not the camp's clock). It has its own little
-   scene, lights and environment, drawn on top of the finished frame, so it costs nothing while it is put away. */
-const watchScene = new THREE.Scene(), watchCam = new THREE.PerspectiveCamera(30, 1, 0.5, 40);
+   Hangs on a chain from a stick planted beside your seat, face turned to you, showing the browser's real time (not the
+   camp's clock). Click it and it comes up close (bottom-right corner, or the top half on a phone) with the focus timer.
+   It has its own little scene, lights and environment, drawn on top of the finished frame with the main camera's view,
+   so the gold gets reflections without an environment map on the whole camp. The focus timer shows as an arc on the
+   dial from the minute hand to the end time. */
+const watchScene = new THREE.Scene(), watchCam = new THREE.PerspectiveCamera(55, 1, 0.02, 20);
 const watchKey = new THREE.PointLight(0xffa25a, 0, 0, 0), watchFill = new THREE.HemisphereLight(0x9fb4d8, 0x2a1c12, 0.3);
 watchScene.add(watchKey, watchFill);
-let WATCH = null, watchP = 0; // watchP: 0 = in the pocket, 1 = held up
+let WATCH = null, watchP = 0, watchUp = false; // watchP: 0 = hanging on its stick, 1 = held up close
 // three's quantised attributes are normalised ints: turn them into floats before baking a transform into them
 function floatGeo(geo) {
   const g = new THREE.BufferGeometry(); g.setIndex(geo.index ? Array.from(geo.index.array) : null);
@@ -2506,8 +2531,10 @@ async function loadWatch() {
   sc.traverse(o => { if (o.isMesh) parts[o.material.name] = { geo: floatGeo(o.geometry).applyMatrix4(new THREE.Matrix4().multiplyMatrices(fix, o.matrixWorld)), mat: o.material }; });
   const caseP = parts['Material.001'], glassP = parts['Material.002'], dialP = parts['Material.003'], handP = parts['Material.004'];
   if (!caseP || !dialP || !handP) return null;
-  dialP.geo.computeBoundingBox();
+  dialP.geo.computeBoundingBox(); caseP.geo.computeBoundingBox();
   const c = dialP.geo.boundingBox.getCenter(new THREE.Vector3()); // the arbor: hands turn about the dial's centre
+  const dialR = (dialP.geo.boundingBox.max.x - dialP.geo.boundingBox.min.x) / 2, dialZ = dialP.geo.boundingBox.max.z;
+  const cb = caseP.geo.boundingBox, R = Math.max(cb.max.x - c.x, c.x - cb.min.x, cb.max.y - c.y, c.y - cb.min.y); // case radius, bow included
   const g = new THREE.Group(), face = new THREE.Group(); g.add(face);
   for (const p of Object.values(parts)) p.geo.translate(-c.x, -c.y, 0);
   const gold = caseP.mat; gold.metalness = 1; gold.roughness = 0.28; gold.color.setRGB(1, 0.8, 0.45);
@@ -2547,35 +2574,91 @@ async function loadWatch() {
   const glow = (col, x, y, z, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envS.add(m); };
   glow(new THREE.Color(4, 1.6, 0.5), 0, -2, -4, 4); glow(new THREE.Color(1.2, 0.5, 0.2), -4, -1, 2, 3); glow(new THREE.Color(0.25, 0.3, 0.45), 0, 5, 0, 6); glow(new THREE.Color(0.6, 0.45, 0.35), 3, 1, 4, 2);
   const pm = new THREE.PMREMGenerator(renderer); watchScene.environment = pm.fromScene(envS, 0.04).texture; pm.dispose();
+  // focus timer arc, rebuilt as the time runs down
+  const arc = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xc8401a, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  arc.position.z = dialZ + dialR * 0.004; arc.renderOrder = 1; arc.visible = false; face.add(arc);
   g.visible = false; watchScene.add(g);
-  return { g, face, minute, hour };
+  return { g, face, minute, hour, arc, arcKey: '', dialR, R, scr: null };
 }
+// the stick it hangs from (lit by the real fire, in the main scene); moved to whichever seat you're in
+const watchStick = new THREE.Group();
+{
+  const bark = M(0x4a3322, { roughness: 0.95 }), chainM = M(0xb08a4a, { metalness: 0.7, roughness: 0.35, flatShading: false });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.014, 1.06, 6), bark); pole.position.y = 0.53; pole.rotation.z = 0.03;
+  const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.16, 5), bark); twig.rotation.z = -(Math.PI / 2 - 0.35); twig.position.set(0.07, 1.02, 0);
+  const chain = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.135, 1.045, 0), new THREE.Vector3(0.14, 1.0, 0.004), new THREE.Vector3(0.14, 0.955, 0)]), 8, 0.0025, 4), chainM);
+  watchStick.add(pole, twig, chain); watchStick.userData.chain = chain;
+  scene.add(watchStick);
+}
+const WATCH_R = 0.055; // hanging: a generous 11 cm across, so the hands read from your seat
+const wHook = new THREE.Vector3(), wQ = new THREE.Quaternion(), wQ2 = new THREE.Quaternion(), wP = new THREE.Vector3(), wE = new THREE.Euler(), wM = new THREE.Matrix4();
+function watchSeat() {
+  // about a metre in front of your seat and off to the right (less on a tall, narrow screen), at about chest height
+  const S = SEATS[state.seat], f = tmpW.set(S.look[0] - S.pos[0], 0, S.look[2] - S.pos[2]).normalize();
+  const fwd = S.watch[0], side = Math.min(S.watch[1], Math.max(0.12, 0.45 * innerWidth / innerHeight));
+  const x = S.pos[0] + f.x * fwd - f.z * side, z = S.pos[2] + f.z * fwd + f.x * side;
+  // the stick stands a little to the right; its twig (local +x) points back left to the hook
+  watchStick.position.set(x - f.z * 0.14, 0, z + f.x * 0.14); watchStick.rotation.y = Math.atan2(f.x, f.z);
+  wHook.set(x, 0.955, z);
+}
+const tmpW = new THREE.Vector3();
 const WATCH_DIAL = 0; // angle of XII on the dial texture, clockwise from up
 function setWatch(on, quiet) {
-  state.watch = on;
-  const b = $('bWatch'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on);
-  if (!quiet && !WATCH) toast('The pocket watch didn\u2019t load.');
-  if (!quiet && ctx) sfx.watch?.(on);
+  if (on === watchUp) return;
+  watchUp = on;
+  if (on && !WATCH && !quiet) toast('The pocket watch didn\u2019t load.');
+  if (on) { openPop('watch'); state.tipSeen = true; } else if (POP.kind === 'watch') closePop();
 }
 function drawWatch(t, dt) {
   if (!WATCH) return;
-  watchP = state.watch ? Math.min(1, watchP + dt / 0.9) : Math.max(0, watchP - dt / 0.7);
-  WATCH.g.visible = watchP > 0;
-  if (!WATCH.g.visible) return;
+  watchP = watchUp ? Math.min(1, watchP + dt / 0.6) : Math.max(0, watchP - dt / 0.5);
+  watchStick.userData.chain.visible = watchP < 0.02;
   const d = new Date(), sec = d.getSeconds() + d.getMilliseconds() / 1000, min = d.getMinutes() + sec / 60, hr = (d.getHours() % 12) + min / 60;
   WATCH.minute.rotation.z = -(min / 60) * Math.PI * 2 - WATCH_DIAL;
   WATCH.hour.rotation.z = -(hr / 12) * Math.PI * 2 - WATCH_DIAL;
-  // in the corner, the size of about a quarter of the screen's height, held a little tilted and never quite still
-  const asp = innerWidth / innerHeight, D = 10, h = D * Math.tan(THREE.MathUtils.degToRad(watchCam.fov / 2));
-  const s = Math.min(h * 0.27, asp * h * 0.3), e = watchP * watchP * (3 - 2 * watchP), m = h * 0.06;
-  watchCam.aspect = asp; watchCam.updateProjectionMatrix();
-  WATCH.g.scale.setScalar(s);
-  WATCH.g.position.set(asp * h - m - s * 1.05, -h + m + s * 1.05 - (1 - e) * (2 * h * 0.62), -D);
-  WATCH.g.rotation.set(-0.12 + Math.sin(t * 0.37) * 0.025 + (1 - e) * 0.6, -0.32 + Math.sin(t * 0.23 + 1) * 0.03, 0.08 + Math.sin(t * 0.31 + 2) * 0.02 + (1 - e) * 0.4);
-  // lit by the fire (from the left-front, flickering with it) and by the sky
+  // focus timer arc: from the minute hand round to where the timer ends (a full turn is an hour)
+  const f = state.focus, left = f.end ? Math.max(0, f.end - d.getTime()) : 0;
+  WATCH.arc.visible = left > 0;
+  if (left > 0) {
+    const L = Math.min(left / 3600e3, 0.999) * Math.PI * 2, a0 = (min / 60) * Math.PI * 2, key = `${f.kind}${Math.round(L * 300)}${Math.round(a0 * 300)}`;
+    if (key !== WATCH.arcKey) {
+      WATCH.arcKey = key; WATCH.arc.geometry.dispose();
+      WATCH.arc.geometry = new THREE.RingGeometry(WATCH.dialR * 0.86, WATCH.dialR * 0.98, Math.max(8, Math.ceil(L * 12)), 1, Math.PI / 2 - a0 - L, L);
+      WATCH.arc.material.color.setHex(f.kind === 'break' ? 0x2f8f7a : 0xc8401a);
+    }
+  }
+  // two poses in the camera's space: hanging on the stick, and held up close; eased between
+  const e = watchP * watchP * (3 - 2 * watchP), asp = innerWidth / innerHeight;
+  watchCam.fov = camera.fov; watchCam.aspect = asp; watchCam.updateProjectionMatrix();
+  // hanging: face turned towards your seat, swaying a touch on its chain
+  wP.set(wHook.x, wHook.y - 0.012 - WATCH_R * 0.98, wHook.z);
+  wM.lookAt(tmpW.set(...SEATS[state.seat].pos), wP, camera.up); wQ.setFromRotationMatrix(wM);
+  wQ.multiply(wQ2.setFromEuler(wE.set(0.08, Math.sin(t * 0.43) * 0.08, Math.sin(t * 0.71) * 0.03)));
+  wP.applyMatrix4(camera.matrixWorldInverse);
+  wQ.premultiply(wQ2.copy(camera.quaternion).invert());
+  let sc = WATCH_R / WATCH.R;
+  if (e > 0) {
+    // held up: bottom-right corner (on a narrow screen, the middle of the top half, above the controls sheet)
+    const D = 0.45, h = D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), narrow = innerWidth <= 760;
+    const r = narrow ? Math.min(h * 0.34, asp * h * 0.62) : Math.min(h * 0.3, asp * h * 0.3), m = h * 0.07;
+    const hp = narrow ? tmpW.set(0, h * 0.3, -D) : tmpW.set(asp * h - m - r * 1.05, -h + m + r * 1.1, -D);
+    wP.lerp(hp, e); sc = lerp(sc, r / WATCH.R, e);
+    wQ.slerp(wQ2.setFromEuler(wE.set(-0.1 + Math.sin(t * 0.37) * 0.025, (narrow ? 0 : -0.25) + Math.sin(t * 0.23 + 1) * 0.03, 0.06 + Math.sin(t * 0.31 + 2) * 0.02)), e);
+  }
+  WATCH.g.position.copy(wP); WATCH.g.quaternion.copy(wQ); WATCH.g.scale.setScalar(sc);
+  // where it is on screen, for clicks/taps; skip drawing when it's out of view
+  WATCH.g.visible = false;
+  const z = -wP.z, rad = WATCH.R * sc;
+  if (z < 0.05) { WATCH.scr = null; return; }
+  tmpW.copy(wP).applyMatrix4(watchCam.projectionMatrix);
+  const px = (tmpW.x * 0.5 + 0.5) * innerWidth, py = (0.5 - tmpW.y * 0.5) * innerHeight, pr = rad / z / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / 2;
+  WATCH.scr = { x: px, y: py, r: pr };
+  if (px < -pr || px > innerWidth + pr || py < -pr || py > innerHeight + pr) return;
+  WATCH.g.visible = true;
+  // firelight on its face (a warm key from low down near you, flickering with the fire) and the sky
   const flick = 0.85 + 0.08 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 15.3 + 1);
-  watchKey.position.set(-h * 1.2, -h * 0.6, -D + 6); watchKey.intensity = (4 + 10 * Math.min(fireVis, 1.2)) * flick;
-  watchFill.intensity = 0.12 + dayF * 0.45;
+  watchKey.position.set(-0.5, -0.45, 0.25); watchKey.intensity = (1.5 + 3.5 * Math.min(fireVis, 1.2)) * flick * (0.6 + 0.4 * e);
+  watchFill.intensity = 0.25 + dayF * 0.6;
   renderer.autoClear = false; renderer.clearDepth(); renderer.render(watchScene, watchCam); renderer.autoClear = true;
 }
 function frame(now) {
@@ -2596,7 +2679,8 @@ function frame(now) {
   const nLogs = Math.min(5, 1 + Math.ceil(state.fuel * 3.5));
   fireLogs.forEach((l, i) => l.visible = i < nLogs);
   if (camp) {
-    if (camp.pileSlots) camp.pileSlots.forEach((l, i) => l.visible = i < state.wood); else camp.pile.count = state.wood;
+    const pileN = Math.max(0, state.wood - (heldLog ? 1 : 0));
+    if (camp.pileSlots) camp.pileSlots.forEach((l, i) => l.visible = i < pileN); else camp.pile.count = pileN;
     steamU.uO.value = lerp(steamU.uO.value, state.kettle.s === 'ready' ? 1 : state.kettle.s === 'heating' ? state.kettle.heat * 0.5 : 0, 0.05);
     readMusic(t);
     mus.pos = lerp(mus.pos, mus.target, 0.5); mus.hit *= 0.86;
@@ -2617,31 +2701,39 @@ function frame(now) {
   finalPass.uniforms.uFire.value.set(tip.x * 0.5 + 0.5, tip.y * 0.5 + 0.5, Math.abs(side.x - tip.x) * 0.5 + 1e-4);
   finalPass.uniforms.uHaze.value = tip.z < 1 && Math.abs(tip.x) < 1.6 ? clamp(fireVis, 0, 1.2) : 0;
   finalPass.uniforms.uTime.value = t;
+  updateLogs(dt, t);
   composer.render(dt);
   drawWatch(t, dt);
+  placePop();
 }
 
 /* ---------------- UI ---------------- */
+const POP = { kind: null }; // which in-scene card is open (see in-scene controls)
 let toastTimer;
 function toast(s) { const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 4500); }
+const woodWord = () => { const th = T(); return `${state.wood} ${state.wood === 1 ? th.logs.replace(/s\b/, '').replace('pieces', 'piece') : th.logs}`; };
+const potWord = () => { const k = state.kettle; return k.s === 'idle' ? 'Empty' : k.s === 'heating' ? `Heating, ${Math.round(k.heat * 100)}%` : T().readyLbl; };
+const fireWord = () => { const I = fireI(); return I > 1.05 ? 'Roaring' : I > 0.6 ? 'Steady' : I > 0.3 ? 'Burning low' : I > 0.08 ? 'Dying down' : 'Just embers'; };
 function updateUI() {
-  const th = T(), I = fireI(), k = state.kettle;
-  $('fireLbl').textContent = I > 1.05 ? 'Roaring' : I > 0.6 ? 'Steady' : I > 0.3 ? 'Burning low' : I > 0.08 ? 'Dying down' : 'Just embers';
+  const th = T(), k = state.kettle;
+  $('fireLbl').textContent = fireWord();
   $('fireBar').style.width = `${clamp(state.fuel / 1.25, 0.03, 1) * 100}%`;
   $('bLog').disabled = state.wood <= 0;
-  $('woodLbl').textContent = `${state.wood} ${state.wood === 1 ? th.logs.replace(/s\b/, '').replace('pieces', 'piece') : th.logs}`;
   const g = $('bGather');
   g.disabled = state.gather > 0 || state.wood >= WOOD_MAX;
   g.firstChild.textContent = state.gather > 0 ? `Gathering\u2026 ${Math.ceil(state.gather)}s` : th.gather;
-  $('potName').textContent = th.pot;
-  $('potLbl').textContent = k.s === 'idle' ? 'Empty' : k.s === 'heating' ? `Heating, ${Math.round(k.heat * 100)}%` : th.readyLbl;
   const b = $('bPot'); b.disabled = k.s === 'heating';
   b.firstChild.textContent = k.s === 'ready' ? `Pour the ${th.drink}` : k.s === 'heating' ? 'Heating\u2026' : th.brew;
+  const fw = focusWord();
+  $('hudLine').textContent = `${woodWord()} \u00b7 ${th.pot}: ${potWord().toLowerCase()}${fw ? ` \u00b7 ${fw}` : ''}`;
   $('stats').textContent = `${state.cups} ${state.cups === 1 ? 'cup' : 'cups'} poured \u00b7 ${state.burned} logs burned`;
-  $('aFire').checked = state.auto.fire; $('aWood').checked = state.auto.wood; $('aPot').checked = state.auto.pot;
+  $('hint').hidden = state.tipSeen;
+  document.querySelectorAll('input[data-auto]').forEach(c => { c.checked = state.auto[c.dataset.auto]; });
+  $('bFocusStop').disabled = !state.focus.end;
+  paintPop();
 }
 function paintSegs() {
-  document.querySelectorAll('#mSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === state.musicMode));
+  document.querySelectorAll('button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === state.musicMode));
   document.querySelectorAll('button[data-camp]').forEach(b => b.classList.toggle('on', b.dataset.camp === state.camp));
   document.querySelectorAll('#skySeg button').forEach(b => b.classList.toggle('on', b.dataset.sky === state.sky));
   document.querySelectorAll('#fpsSeg button').forEach(b => b.classList.toggle('on', +b.dataset.fps === state.fps));
@@ -2657,7 +2749,7 @@ $('mixer').innerHTML = MIX.map(([k, l]) => `<label for="mx-${k}">${l}</label><in
 MIX.forEach(([k]) => $(`mx-${k}`).addEventListener('input', e => { state.mix[k] = +e.target.value; applyMix(); }));
 
 function setCamp(c) { if (c === state.camp && camp) return; state.camp = c; buildCamp(c); applySky(); paintSegs(); }
-function setSeat(i) { state.seat = i; look.yaw = look.pitch = 0; paintSegs(); }
+function setSeat(i) { state.seat = i; look.yaw = look.pitch = 0; watchSeat(); closePop(); paintSegs(); }
 function resize() {
   const pr = state.quality === 'high' ? Math.min(devicePixelRatio, 2) : 1;
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
@@ -2671,7 +2763,7 @@ function resize() {
   const s = innerHeight * pr / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   fireU.uScale.value = s; snowU.uScale.value = s; steamU.uScale.value = s;
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { resize(); watchSeat(); });
 
 const act = {
   log: () => { addLog('you', true); updateUI(); },
@@ -2680,30 +2772,16 @@ const act = {
   pot: () => { state.kettle.s === 'ready' ? pour('you', true) : potOn('you', true); updateUI(); }
 };
 $('bLog').onclick = act.log; $('bKin').onclick = act.kin; $('bGather').onclick = act.gather; $('bPot').onclick = act.pot;
-$('aFire').onchange = e => state.auto.fire = e.target.checked;
-$('aWood').onchange = e => state.auto.wood = e.target.checked;
-$('aPot').onchange = e => state.auto.pot = e.target.checked;
+document.addEventListener('change', e => { const a = e.target.dataset?.auto; if (a) { state.auto[a] = e.target.checked; updateUI(); } });
 const panel = $('panel');
 const TOUCH = matchMedia('(hover:none) and (pointer:coarse)');
 function setPanel(open) { panel.hidden = !open; $('bPanel').setAttribute('aria-expanded', String(open)); }
 $('bPanel').onclick = () => setPanel(panel.hidden);
 $('bClose').onclick = () => setPanel(false);
-// camp controls fold down to the fire gauge; tap the gauge (or the chevron) to unfold
-const hud = $('hud');
-function setHud(open) {
-  state.hud = open; hud.classList.toggle('min', !open);
-  $('hudTog').setAttribute('aria-expanded', String(open));
-  $('hudTog').setAttribute('aria-label', open ? 'Collapse camp controls' : 'Expand camp controls');
-  $('hudTog').title = open ? 'Collapse' : 'Expand';
-}
-$('hudTog').onclick = e => { e.stopPropagation(); setHud(!state.hud); };
-hud.addEventListener('click', () => { if (!state.hud) setHud(true); });
-setHud(state.hud);
 let hidden = false;
-function setHidden(h) { hidden = h; $('ui').classList.toggle('idle', h); if (h) setPanel(false); }
+function setHidden(h) { hidden = h; $('ui').classList.toggle('idle', h); if (h) { setPanel(false); closePop(); } }
 $('bHide').onclick = () => { setHidden(true); toast(TOUCH.matches ? 'Controls hidden. Tap the scene to bring them back.' : 'Controls hidden. Move the mouse or press H to bring them back.'); };
 $('bCenter').onclick = () => { look.yaw = look.pitch = 0; };
-$('bWatch').onclick = () => setWatch(!state.watch);
 // screen: full screen (where the browser allows it) and a wake lock so a phone or tablet can sit on a stand
 const fsEl = document.documentElement;
 const fsOK = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
@@ -2744,8 +2822,8 @@ document.addEventListener('click', e => {
 $('devSel').onchange = e => startDevice(e.target.value);
 // phones and tablets can't capture another tab's audio, so don't offer it there
 if (!navigator.mediaDevices?.getDisplayMedia) document.querySelector('#mSeg [data-m=tab]').hidden = true;
-$('bChat').onclick = smallTalk; $('bTest').onclick = smallTalk;
-$('bWx').onclick = tellWeather; $('bWx2').onclick = tellWeather;
+$('bChat').onclick = smallTalk;
+$('bWx').onclick = tellWeather;
 $('wxPlace').value = state.weather.place;
 $('wxPlace').onchange = e => { state.weather.place = e.target.value.trim(); WX.loc = null; wxStatus(state.weather.place ? '' : 'Using your location.'); };
 $('wxPlace').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); tellWeather(); } };
@@ -2754,7 +2832,7 @@ $('chStories').onchange = e => { state.chat.stories = e.target.checked; };
 $('bStory').onclick = tellStory;
 $('wxTalk').checked = state.weather.talk;
 $('wxTalk').onchange = e => { state.weather.talk = e.target.checked; };
-$('bHush').onclick = hush; $('bHush2').onclick = hush;
+$('bHush').onclick = hush;
 $('bSay').onclick = () => { const v = $('sayText').value.trim(); if (!v) { $('sayStatus').textContent = 'Paste or type something first.'; return; } say(state.chat.drawl ? drawl(v) : v); };
 $('voiceSel').onchange = e => { state.chat.voice = e.target.value; };
 $('vDepth').value = state.chat.depth; $('vRate').value = state.chat.rate;
@@ -2773,7 +2851,7 @@ $('chCaps').onchange = e => { state.chat.captions = e.target.checked; if (!e.tar
 
 // idle auto-hide
 let idleT; const startEl = $('start');
-function wake() { if (hidden) setHidden(false); clearTimeout(idleT); idleT = setTimeout(() => { if (panel.hidden && !startEl.isConnected) $('ui').classList.add('idle'); }, 12000); $('ui').classList.remove('idle'); }
+function wake() { if (hidden) setHidden(false); clearTimeout(idleT); idleT = setTimeout(() => { if (panel.hidden && !POP.kind && !startEl.isConnected) $('ui').classList.add('idle'); }, 12000); $('ui').classList.remove('idle'); }
 // a mouse wakes the controls just by moving; a finger wakes them by touching a control (tapping the scene toggles them, see below)
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); });
 addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || (e.target !== canvas && !hidden)) wake(); });
@@ -2787,41 +2865,234 @@ addEventListener('keydown', e => {
   else if (k === 't') smallTalk();
   else if (k === 'r') tellWeather();
   else if (k === 'y') tellStory();
-  else if (k === 'w') setWatch(!state.watch);
+  else if (k === 'w') setWatch(!watchUp);
+  else if (e.key === 'Escape') { closePop(); setPanel(false); }
 });
-// look around: drag with mouse or one finger. On touch, a tap on the scene closes the settings sheet or
-// hides/shows the controls, and a double tap recenters the view.
-let drag = null, lastTap = 0, tapT = 0;
+/* ---------------- in-scene controls ----------------
+   Click (or tap) the people and things around the fire for a small card of what they can do; drag a log from the
+   woodpile onto the fire; click the pocket watch to bring it up close. Picking uses invisible, generous hit shapes
+   (never the skinned meshes), so it's cheap enough for hover and easy to hit with a finger. Dragging anywhere else
+   looks around as before; on touch, a tap on an empty spot hides or shows the controls and a double tap recenters. */
+const hitRoot = new THREE.Group(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+{
+  const vol = (kind, geo, p, y, ry = 0) => { const m = new THREE.Mesh(geo); m.position.set(p.x, y, p.z); m.rotation.y = ry; m.userData.kind = kind; hitRoot.add(m); };
+  const body = () => new THREE.CylinderGeometry(0.42, 0.42, 1.5, 10);
+  vol('talker', body(), TALK_POS, 0.75); vol('musician', body(), MUS_POS, 0.75); vol('friend', body(), FRIEND_POS, 0.75);
+  vol('fire', new THREE.CylinderGeometry(0.4, 0.6, 0.7, 12), new THREE.Vector3(), 0.35);
+  vol('pot', new THREE.SphereGeometry(0.26, 10, 8), POT_POS, 0.3);
+  vol('wood', new THREE.BoxGeometry(1.0, 0.8, 0.7), WOOD_POS, 0.35, Math.atan2(-WOOD_POS.x, -WOOD_POS.z));
+  hitRoot.updateMatrixWorld(true);
+}
+function pickAt(x, y) {
+  const w = WATCH?.scr;
+  if (w && Math.hypot(x - w.x, y - w.y) < Math.max(w.r * 1.2, 22)) return 'watch';
+  ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera);
+  return ray.intersectObjects(hitRoot.children, false)[0]?.object.userData.kind || null;
+}
+const POP_TITLE = { fire: () => 'Fire', wood: () => 'Woodpile', pot: () => T().pot, talker: () => T().talker, musician: () => 'Musician', friend: () => 'Your friend', watch: () => 'Pocket watch' };
+const POP_AT = { fire: [0, 1.0, 0], wood: [WOOD_POS.x, 0.75, WOOD_POS.z], pot: [POT_POS.x, 0.55, POT_POS.z], talker: [TALK_POS.x, 1.45, TALK_POS.z], musician: [MUS_POS.x, 1.5, MUS_POS.z], friend: [FRIEND_POS.x, 1.5, FRIEND_POS.z] };
+const popEl = $('pop'), tip = $('tip');
+function popWord(k) {
+  if (k === 'fire') return fireWord();
+  if (k === 'wood') return state.gather > 0 ? 'Gathering\u2026' : woodWord();
+  if (k === 'pot') return potWord();
+  if (k === 'talker') return talk.on ? 'Talking' : { off: 'Quiet', sometimes: 'Chats now and then', often: 'Chatty' }[state.chat.freq];
+  if (k === 'musician') return { demo: 'Demo guitar', off: 'Resting', tab: 'Playing your tab', device: 'Playing your input' }[state.musicMode] || '';
+  if (k === 'friend') { const n = Object.values(state.auto).filter(Boolean).length; return n === 3 ? 'Minding everything' : n ? 'Helping out' : 'Leaving it to you'; }
+  if (k === 'watch') return focusWord() || 'Real time';
+  return '';
+}
+function paintPop() { if (POP.kind) $('popLbl').textContent = popWord(POP.kind); }
+function openPop(kind) {
+  if (watchUp && kind !== 'watch') { watchUp = false; }
+  POP.kind = kind; popEl.dataset.kind = kind; popEl.hidden = false;
+  $('popTitle').textContent = POP_TITLE[kind](); paintPop(); paintSegs(); updateUI(); placePop();
+  if (!state.tipSeen) { state.tipSeen = true; $('hint').hidden = true; }
+  wake();
+}
+function closePop() {
+  if (!POP.kind) return;
+  const was = POP.kind; POP.kind = null; popEl.hidden = true;
+  if (was === 'watch') watchUp = false;
+}
+const projV = new THREE.Vector3();
+function placePop() {
+  if (!POP.kind || innerWidth <= 760) return;
+  const W = popEl.offsetWidth, H = popEl.offsetHeight, m = 12;
+  let x, y;
+  if (POP.kind === 'watch') {
+    const w = WATCH?.scr; if (!w) return;
+    x = w.x - w.r - 16 - W; y = w.y - H / 2;
+  } else {
+    projV.set(...POP_AT[POP.kind]).project(camera);
+    if (projV.z > 1) return;
+    x = (projV.x * 0.5 + 0.5) * innerWidth - W / 2; y = (0.5 - projV.y * 0.5) * innerHeight - H - 14;
+  }
+  x = clamp(x, m, innerWidth - W - m); y = clamp(y, 60, innerHeight - H - m);
+  // never cover the watch hanging by your seat: slide the card to its left
+  const w = WATCH?.scr;
+  if (POP.kind !== 'watch' && w && x < w.x + w.r && x + W > w.x - w.r && y < w.y + w.r * 1.4 && y + H > w.y - w.r * 1.4) x = Math.max(m, w.x - w.r - 12 - W);
+  popEl.style.left = `${Math.round(x)}px`; popEl.style.top = `${Math.round(y)}px`;
+}
+function tapThing(kind) {
+  tip.classList.remove('on');
+  if (POP.kind === kind) { closePop(); return; }
+  if (kind === 'watch') setWatch(true); else openPop(kind);
+}
+$('popX').onclick = closePop;
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) {
+    closePop(); setPanel(true);
+    if (b.dataset.open === 'music') panel.scrollTop = 0; else $('voiceH').scrollIntoView({ block: 'start' });
+  }
+  if (b.dataset.focus) startFocus(+b.dataset.focus);
+});
+$('bFocusStop').onclick = () => stopFocus();
+
+/* focus timer: set on the pocket watch; the old-timer says when it's time for a break and when the break is over */
+const FOCUS_LINES = {
+  cowboy: {
+    done: [
+      (w, b) => `That's ${w} minutes, partner. Stand up, stretch them legs and get yourself some water. I'll holler in ${b}.`,
+      (w, b) => `Watch says your ${w} minutes are up. Rest your eyes a spell, look at somethin' far off. I'll tell you when ${b} minutes have gone by.`,
+      (w, b) => `Good stretch of work there. Time for a breather. Walk around a little, fetch a drink. I'll keep an eye on the time.`
+    ],
+    over: [
+      b => `That's your break. Back at it whenever you're ready. No rush, the fire ain't goin' nowhere.`,
+      b => `Break's over, partner. Settle back in and let's get a little more done.`,
+      b => `${b[0].toUpperCase() + b.slice(1)} minutes, just like that. Back to work when you're ready. I'll be right here.`
+    ]
+  },
+  arctic: {
+    done: [
+      (w, b) => `That is ${w} minutes. Time to stand up and stretch. Get some water. I will tell you in ${b} minutes.`,
+      (w, b) => `The watch says your ${w} minutes are done. Rest your eyes. Look at something far away for a while.`,
+      (w, b) => `Good work. Take a short break now. Walk a little, drink something warm. I will keep the time.`
+    ],
+    over: [
+      b => `The break is over. Back to work when you are ready. The fire will keep.`,
+      b => `That was ${b} minutes. Sit down, settle in, and we will go again.`,
+      b => `Time to get back to it. Slowly. There is no hurry out here.`
+    ]
+  }
+};
+function focusWord() {
+  const f = state.focus; if (!f.end) return '';
+  const m = Math.max(0, Math.ceil((f.end - Date.now()) / 60000));
+  return `${f.kind === 'break' ? 'Break' : 'Focus'}, ${m} min left`;
+}
+function startFocus(min) {
+  state.focus = { end: Date.now() + min * 60000, kind: 'focus', len: min };
+  updateUI();
+}
+function stopFocus() { state.focus = { end: 0, kind: '', len: 0 }; updateUI(); }
+function focusTick() {
+  const f = state.focus; if (!f.end || Date.now() < f.end) return;
+  if (talk.on && Date.now() - f.end < 20000) return; // let him finish what he's saying first
+  const L = FOCUS_LINES[state.camp];
+  if (f.kind === 'focus') {
+    const brk = f.len >= 50 ? 10 : 5;
+    announce(pick(L.done)(numWords(f.len), numWords(brk)), 'Time for a break.');
+    state.focus = { end: Date.now() + brk * 60000, kind: 'break', len: brk };
+  } else {
+    announce(pick(L.over)(numWords(f.len)), 'Break\u2019s over.');
+    state.focus = { end: 0, kind: '', len: 0 };
+  }
+  updateUI();
+}
+function announce(text, short) {
+  toast(short);
+  if (!ctx) return;
+  talk.next = Date.now() + chatGap(); say(text);
+}
+
+/* dragging a log from the woodpile onto the fire */
+let heldLog = null;
+const logTweens = [], dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), dragHit = new THREE.Vector3();
+function grabLog() {
+  const l = LOGS ? logMesh('short', 0.17, 0.68) : new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.72, 7).rotateX(Math.PI / 2), M(T().woodC));
+  l.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  l.position.set(WOOD_POS.x, 0.5, WOOD_POS.z); l.rotation.y = Math.atan2(-WOOD_POS.x, -WOOD_POS.z) + Math.PI / 2;
+  scene.add(l);
+  heldLog = { mesh: l, target: l.position.clone(), over: false };
+  closePop(); tip.classList.remove('on'); canvas.style.cursor = 'grabbing';
+}
+function moveLog(x, y) {
+  ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera);
+  if (!ray.ray.intersectPlane(dragPlane, dragHit)) return;
+  const r = Math.hypot(dragHit.x, dragHit.z); if (r > 6) dragHit.multiplyScalar(6 / r);
+  heldLog.over = Math.hypot(dragHit.x, dragHit.z) < 0.95;
+  heldLog.target.set(dragHit.x, heldLog.over ? 0.8 : 0.5, dragHit.z);
+}
+function dropLog() {
+  const h = heldLog; heldLog = null; canvas.style.cursor = '';
+  if (h.over && state.wood > 0) {
+    addLog('you', true); updateUI();
+    logTweens.push({ mesh: h.mesh, from: h.mesh.position.clone(), to: new THREE.Vector3(h.mesh.position.x * 0.2, 0.15, h.mesh.position.z * 0.2), t: 0, dur: 0.35 });
+  } else logTweens.push({ mesh: h.mesh, from: h.mesh.position.clone(), to: new THREE.Vector3(WOOD_POS.x, 0.45, WOOD_POS.z), t: 0, dur: 0.4, back: true });
+}
+function updateLogs(dt, t) {
+  if (heldLog) {
+    const m = heldLog.mesh; m.position.lerp(heldLog.target, 1 - Math.exp(-dt * 16));
+    m.rotation.x = Math.sin(t * 2.3) * 0.06; m.rotation.z = heldLog.over ? Math.sin(t * 9) * 0.05 : 0;
+  }
+  for (let i = logTweens.length - 1; i >= 0; i--) {
+    const w = logTweens[i]; w.t += dt / w.dur; const k = Math.min(1, w.t);
+    w.mesh.position.lerpVectors(w.from, w.to, k * k); if (!w.back) w.mesh.scale.setScalar(1 - k * 0.5);
+    if (k >= 1) { scene.remove(w.mesh); logTweens.splice(i, 1); }
+  }
+}
+
+// pointer: pick on press; a drag that starts on the woodpile carries a log, any other drag looks around
+let drag = null, lastTap = 0, tapT = 0, hoverAt = 0;
 canvas.addEventListener('pointerdown', e => {
   if (drag) return; // ignore a second finger
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, type: e.pointerType };
+  const kind = startEl.isConnected ? null : pickAt(e.clientX, e.clientY);
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, type: e.pointerType, kind };
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 });
 canvas.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag) { if (e.pointerType === 'mouse' && e.timeStamp - hoverAt > 60) { hoverAt = e.timeStamp; hover(e); } return; }
+  if (e.pointerId !== drag.id) return;
+  if (drag.kind === 'wood' && !heldLog && state.wood > 0 && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) grabLog();
+  if (heldLog) { moveLog(e.clientX, e.clientY); return; }
   const k = drag.type === 'mouse' ? 1 : Math.max(1, 900 / Math.max(innerWidth, 1)) * 0.8; // small screens need less finger travel
   look.yaw = clamp(look.yaw - (e.clientX - drag.x) * 0.004 * k, -2.2, 2.2); look.pitch = clamp(look.pitch - (e.clientY - drag.y) * 0.003 * k, -0.5, 0.6);
   drag.x = e.clientX; drag.y = e.clientY;
 });
+function hover(e) {
+  const kind = startEl.isConnected ? null : pickAt(e.clientX, e.clientY);
+  canvas.style.cursor = kind ? (kind === 'wood' && state.wood > 0 ? 'grab' : 'pointer') : '';
+  if (!kind || POP.kind === kind) { tip.classList.remove('on'); return; }
+  tip.textContent = kind === 'wood' ? (state.wood > 0 ? 'Woodpile: drag a log onto the fire' : 'Woodpile (empty)') : POP_TITLE[kind]();
+  tip.style.transform = `translate(${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px,${e.clientY + 16}px)`;
+  tip.classList.add('on');
+}
+canvas.addEventListener('pointerleave', () => tip.classList.remove('on'));
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
-  if (e.type !== 'pointerup' || d.type === 'mouse') return;
-  const isTap = Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 12 && e.timeStamp - d.t0 < 350;
-  if (!isTap || startEl.isConnected) return;
+  if (heldLog) { dropLog(); return; }
+  if (e.type !== 'pointerup' || startEl.isConnected) return;
+  const isTap = Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < (d.type === 'mouse' ? 6 : 12) && (d.type === 'mouse' || e.timeStamp - d.t0 < 350);
+  if (!isTap) return;
+  if (d.kind) { clearTimeout(tapT); lastTap = 0; tapThing(d.kind); return; }
+  if (d.type === 'mouse') { closePop(); return; }
   const now = e.timeStamp;
   if (now - lastTap < 320) { clearTimeout(tapT); lastTap = 0; look.yaw = look.pitch = 0; return; }
   lastTap = now;
   clearTimeout(tapT);
   tapT = setTimeout(() => {
-    if (!panel.hidden) setPanel(false);
+    if (POP.kind) closePop();
+    else if (!panel.hidden) setPanel(false);
     else if (hidden || $('ui').classList.contains('idle')) wake();
     else { clearTimeout(idleT); setHidden(true); }
   }, 320);
 }
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
-canvas.addEventListener('dblclick', () => { look.yaw = look.pitch = 0; });
+canvas.addEventListener('dblclick', e => { if (!pickAt(e.clientX, e.clientY)) look.yaw = look.pitch = 0; });
 
 $('go').onclick = async () => {
   try { initAudio(); await ctx.resume(); } catch (e) { console.warn(e); }
@@ -2832,11 +3103,12 @@ $('go').onclick = async () => {
   talk.next = Date.now() + rnd(25, 50) * 1000;
   applyAwake();
   wake();
-  if (TOUCH.matches) toast('Drag to look around. Tap the scene to hide or show the controls.');
+  if (TOUCH.matches) toast('Tap the people and things around the fire. Drag to look around; tap an empty spot to hide the controls.');
+  else if (!state.tipSeen) toast('Click the people and things around the fire, or drag a log from the woodpile onto it.');
 };
 
 // test hook (headless checks drive the page through this)
-window.__campfire = { THREE, scene, camera, SEATS, seatCur, state, look, weatherTalk, numWords, get camp() { return camp; }, get clock() { return clockT; } };
+window.__campfire = { THREE, scene, camera, SEATS, seatCur, state, look, weatherTalk, numWords, get camp() { return camp; }, get clock() { return clockT; }, get watch() { return WATCH?.scr; }, get W() { return WATCH; }, POP, startFocus, focusTick, watchSeat, watchStick };
 /* boot */
 [COWBOY, GUITAR, TREES] = await Promise.all([
   loadProps().catch(e => { console.warn('Props unavailable', e); return null; }).then(() => null),
@@ -2845,8 +3117,7 @@ window.__campfire = { THREE, scene, camera, SEATS, seatCur, state, look, weather
   loadTrees().catch(e => { console.warn('Tree models unavailable', e); return null; }),
   loadWatch().then(w => { WATCH = w; }).catch(e => console.warn('Pocket watch unavailable', e))
 ]).then(r => r.slice(1, 4));
-setWatch(state.watch, true);
-buildRing(); buildFireLogs(); applyShadows(fireGroup);
+buildRing(); buildFireLogs(); applyShadows(fireGroup); watchSeat();
 buildCamp(state.camp);
 applySky(); resize(); paintSegs(); updateUI(); talkStatus();
 requestAnimationFrame(frame);
