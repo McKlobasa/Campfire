@@ -12,10 +12,11 @@ Keep that spirit in every change. Sister project: SailOnJob (same owner, same de
 - `src/index.html` — the whole app source: HTML, CSS and one `<script type="module">`. Models are `<script type="application/octet-stream">`
   placeholders (`__COWBOY_GLB__` …) filled in by the build; if a placeholder is empty the page `fetch()`es `<name>.glb` instead.
 - `src/build.mjs` — `node src/build.mjs` embeds `src/assets/*.glb` into `public/index.html`.
-- `src/assets/` — optimised models (see CREDITS.md; all CC BY 4.0, credits must stay in the page under Music & settings).
+- `src/assets/` — optimised models (see CREDITS.md; CC BY 4.0 except the pocket watch, CC BY-NC 4.0; credits must stay in the page under Music & settings).
 - `tools/optimize-*.mjs` — the gltf-transform scripts used to shrink the original Sketchfab downloads (drop animations and
   normal/metal-roughness maps, resize textures to JPEG/WebP, quantise the rigged/textured meshes). Need `npm install` first.
   `optimize-props.mjs <in.gltf> <out.glb> <texSize> [nodeNameRegex]` keeps only matching nodes (used to keep 20 of 42 rocks).
+  `optimize-watch.mjs` simplifies the pocket watch case with meshoptimizer.
 - `wrangler.jsonc` — Cloudflare Workers static-assets config (serves `./public`, name `campfire`, workers.dev on).
 
 ## How the script is organised (in order, all one module scope)
@@ -34,6 +35,7 @@ Keep that spirit in every change. Sister project: SailOnJob (same owner, same de
 | audio | Web Audio through three's `AudioListener` (HRTF panners). Buses: music, fire, nature, critters, voice → reverb send. Fire crackle/pops, wind, crickets, coyotes/owl (desert), wolves + frost cracks (forest), kettle whistle/perk, chopping. `schedule()` runs every 150 ms with 1.3 s lookahead (survives background-tab throttling). Demo guitar is Karplus–Strong. |
 | music sources | Tab capture (`getDisplayMedia` with `suppressLocalAudioPlayback`, Chrome/Edge desktop) or an audio input (virtual cable). Both are blocked inside the claude.ai artifact frame; they work in the deployed site. The analyser drives strumming/nodding. |
 | chatter | Old-timer small talk (`LINES`, `CONTEXT` hints when autopilot is off) and read-aloud of pasted text. Voice: **Kokoro** (kokoro-js from jsdelivr, model from huggingface.co, ~90 MB CPU / ~310 MB GPU, cached by the browser) in a blob module worker, falling back to running in the page (file:// pages can't load the worker), and to the browser's `speechSynthesis` until it's ready or if it fails. Voice is spatialised at the old-timer. Music is **not** ducked while he talks (owner's preference). |
+| pocket watch | `loadWatch` splits the model's single hands mesh into hub / minute / hour (by triangle angle round the dial centre) and turns each to point at XII. `drawWatch` sets them from the browser's `Date` (real time, not the camp clock), slides the watch up into the bottom-right corner, and renders its own `watchScene` (own fire-coloured key light, hemi fill, tiny PMREM environment for the gold) on top of the finished frame after `composer.render`; nothing is drawn while it is put away. Toggle: top-bar **Watch** button or `W`, saved as `state.watch`. |
 | render loop | `composer`: RenderPass → UnrealBloomPass (threshold 1.6) → OutputPass (tone map + sRGB) → `finalPass` (screen-space heat haze above the flames, grain, vignette). `frame()` is capped by `state.fps`; on Light quality the shadow map updates every other frame and is 512² (1024² on Sharp). |
 | UI | HUD (fire, woodpile, kettle, old-timer), Music & settings panel, keyboard shortcuts, auto-hide after 12 s idle. |
 | test hook / boot | `window.__campfire` exposes `THREE, scene, camera, SEATS, seatCur, state, look, camp, clock`. Boot loads all models in parallel, then `buildRing`, `buildFireLogs`, `buildCamp`. |
