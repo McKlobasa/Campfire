@@ -83,6 +83,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .tg input{accent-color:var(--acc);width:16px;height:16px;margin:0}
 #stats{margin:8px 0 0;font-size:12px;color:var(--mute)}
 #top{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;z-index:3}
+#top button.on{border-color:var(--acc)}
 #top button{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;min-height:38px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;opacity:0;transition:opacity .6s;pointer-events:none;z-index:4;max-width:min(420px,calc(100vw - 340px))}
 #toast.on{opacity:1}
@@ -118,6 +119,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <p id="stats"></p>
   </div>
   <div id="top">
+    <button id="bWatch" aria-pressed="false" title="Take out the pocket watch (W)">Watch</button>
     <button id="bPanel" aria-expanded="false">Music &amp; settings</button>
     <button id="bHide" title="Hide controls (H)">Hide</button>
   </div>
@@ -214,8 +216,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <h3>Screen</h3>
   <div class="btns"><button id="bFull">Full screen</button></div>
   <label class="tg" id="awakeRow"><input type="checkbox" id="chAwake"> Keep the screen awake</label>
-  <p>Cowboys: <a href="https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9" style="color:inherit">Western Cowboy (Rigged)</a> by <a href="https://sketchfab.com/stevedaman" style="color:inherit">human being</a>, <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured and reshaped per character. Guitar: <a href="https://sketchfab.com/3d-models/national-duolian-resonator-guitar-538ae81375ad4c32a8346633c67675fb" style="color:inherit">National Duolian resonator guitar</a> by <a href="https://sketchfab.com/AndreuMartiBas" style="color:inherit">AndreuMartiBas</a>, CC BY 4.0. Trees: <a href="https://sketchfab.com/3d-models/low-poly-winter-tree-pack-824b124215fe4e459b895c9a5ff6f5a5" style="color:inherit">Low Poly Winter Tree Pack</a> by <a href="https://sketchfab.com/99.Miles" style="color:inherit">99.Miles</a>. Rocks: <a href="https://sketchfab.com/norgeotloic" style="color:inherit">Lowpoly Rocks - 1</a> by Loïc Norgeot. Logs: <a href="https://sketchfab.com/oneironauticus" style="color:inherit">Wooden Logs - Asset Pack</a> by Samuel Francis Johnson (Oneironauticus). Kettle: <a href="https://sketchfab.com/bloooob" style="color:inherit">Kettle</a> by bloooob. All CC BY 4.0.</p>
-  <p class="mouse-only">Drag to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, 1–3 seats, H hide.</p>
+  <p>Cowboys: <a href="https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9" style="color:inherit">Western Cowboy (Rigged)</a> by <a href="https://sketchfab.com/stevedaman" style="color:inherit">human being</a>, <a href="http://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>, recoloured and reshaped per character. Guitar: <a href="https://sketchfab.com/3d-models/national-duolian-resonator-guitar-538ae81375ad4c32a8346633c67675fb" style="color:inherit">National Duolian resonator guitar</a> by <a href="https://sketchfab.com/AndreuMartiBas" style="color:inherit">AndreuMartiBas</a>, CC BY 4.0. Trees: <a href="https://sketchfab.com/3d-models/low-poly-winter-tree-pack-824b124215fe4e459b895c9a5ff6f5a5" style="color:inherit">Low Poly Winter Tree Pack</a> by <a href="https://sketchfab.com/99.Miles" style="color:inherit">99.Miles</a>. Rocks: <a href="https://sketchfab.com/norgeotloic" style="color:inherit">Lowpoly Rocks - 1</a> by Loïc Norgeot. Logs: <a href="https://sketchfab.com/oneironauticus" style="color:inherit">Wooden Logs - Asset Pack</a> by Samuel Francis Johnson (Oneironauticus). Kettle: <a href="https://sketchfab.com/bloooob" style="color:inherit">Kettle</a> by bloooob. All CC BY 4.0. Pocket watch: <a href="https://sketchfab.com/3d-models/old-pocket-watch-4d253a5aa014454f808e61c7d2d3ecbe" style="color:inherit">Old Pocket Watch</a> by <a href="https://sketchfab.com/StarTrekGuy" style="color:inherit">Robin Butler</a>, <a href="http://creativecommons.org/licenses/by-nc/4.0/" style="color:inherit">CC BY-NC 4.0</a>.</p>
+  <p class="mouse-only">Drag to look around, double-click to recenter. Keys: L log, K kindling, G wood, P pot, W pocket watch, 1–3 seats, H hide.</p>
   <p class="touch-only">Drag to look around, double-tap to recenter. Tap the scene to hide or show the controls.</p>
 </div>
 
@@ -225,6 +227,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <script id="rocksGlb" type="application/octet-stream">__ROCKS_GLB__</script>
 <script id="logsGlb" type="application/octet-stream">__LOGS_GLB__</script>
 <script id="kettleGlb" type="application/octet-stream">__KETTLE_GLB__</script>
+<script id="watchGlb" type="application/octet-stream">__WATCH_GLB__</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -251,7 +254,7 @@ const DEF = {
   cups: 0, burned: 0, musicMode: 'demo',
   chat: { freq: 'sometimes', engine: 'kokoro', kvoice: 'am_michael', gpu: true, voice: '', depth: 0.92, rate: 0.92, captions: true, drawl: false },
   sky: 'clock', fps: 30, quality: 'low', seat: 0,
-  hud: true, awake: false,
+  hud: true, awake: false, watch: false,
   mix: { master: 0.8, music: 0.85, fire: 0.75, nature: 0.6, critters: 0.55, voice: 0.9, spatial: 0.85 },
   savedAt: Date.now()
 };
@@ -1983,6 +1986,105 @@ const finalPass = new ShaderPass({
       gl_FragColor=c; }`
 });
 composer.addPass(finalPass);
+/* ---------------- pocket watch ----------------
+   "Old Pocket Watch" by Robin Butler (StarTrekGuy) on Sketchfab, CC BY-NC 4.0.
+   Held up in the bottom-right corner and showing the browser's real time (not the camp's clock). It has its own little
+   scene, lights and environment, drawn on top of the finished frame, so it costs nothing while it is put away. */
+const watchScene = new THREE.Scene(), watchCam = new THREE.PerspectiveCamera(30, 1, 0.5, 40);
+const watchKey = new THREE.PointLight(0xffa25a, 0, 0, 0), watchFill = new THREE.HemisphereLight(0x9fb4d8, 0x2a1c12, 0.3);
+watchScene.add(watchKey, watchFill);
+let WATCH = null, watchP = 0; // watchP: 0 = in the pocket, 1 = held up
+// three's quantised attributes are normalised ints: turn them into floats before baking a transform into them
+function floatGeo(geo) {
+  const g = new THREE.BufferGeometry(); g.setIndex(geo.index ? Array.from(geo.index.array) : null);
+  for (const [k, a] of Object.entries(geo.attributes)) {
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) out[i * a.itemSize + j] = a[GC[j]](i);
+    g.setAttribute(k, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  return g;
+}
+async function loadWatch() {
+  const gltf = await loadGlb('watchGlb', 'watch.glb'); if (!gltf) return null;
+  const sc = gltf.scene; sc.updateMatrixWorld(true);
+  // model space: face up (+y), crown towards +x. Ours: face towards the viewer (+z), crown up (+y)
+  const fix = new THREE.Matrix4().makeRotationZ(Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
+  const parts = {};
+  sc.traverse(o => { if (o.isMesh) parts[o.material.name] = { geo: floatGeo(o.geometry).applyMatrix4(new THREE.Matrix4().multiplyMatrices(fix, o.matrixWorld)), mat: o.material }; });
+  const caseP = parts['Material.001'], glassP = parts['Material.002'], dialP = parts['Material.003'], handP = parts['Material.004'];
+  if (!caseP || !dialP || !handP) return null;
+  dialP.geo.computeBoundingBox();
+  const c = dialP.geo.boundingBox.getCenter(new THREE.Vector3()); // the arbor: hands turn about the dial's centre
+  const g = new THREE.Group(), face = new THREE.Group(); g.add(face);
+  for (const p of Object.values(parts)) p.geo.translate(-c.x, -c.y, 0);
+  const gold = caseP.mat; gold.metalness = 1; gold.roughness = 0.28; gold.color.setRGB(1, 0.8, 0.45);
+  face.add(new THREE.Mesh(caseP.geo, gold));
+  dialP.mat.roughness = 0.75; dialP.mat.metalness = 0; face.add(new THREE.Mesh(dialP.geo, dialP.mat));
+  // the hands come as one mesh set at a fixed time: split it into the hub, the long minute hand and the short hour hand,
+  // and turn each hand to point at 12 so the clock can set them
+  const steel = new THREE.MeshStandardMaterial({ color: 0x0b0d14, metalness: 0.7, roughness: 0.32 });
+  const pos = handP.geo.index ? handP.geo.toNonIndexed().attributes.position : handP.geo.attributes.position;
+  const tri = [], v = new THREE.Vector3();
+  let tip = null, tipR = 0;
+  for (let i = 0; i < pos.count; i += 3) {
+    let x = 0, y = 0; for (let j = 0; j < 3; j++) { x += pos.getX(i + j) / 3; y += pos.getY(i + j) / 3; }
+    tri.push({ i, r: Math.hypot(x, y), a: Math.atan2(y, x) });
+    for (let j = 0; j < 3; j++) { v.fromBufferAttribute(pos, i + j); const r = Math.hypot(v.x, v.y); if (r > tipR) { tipR = r; tip = Math.atan2(v.y, v.x); } }
+  }
+  const angD = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const hubR = 0.075, sets = { hub: [], min: [], hr: [] };
+  for (const t of tri) sets[t.r < hubR ? 'hub' : angD(t.a, tip) < 0.7 ? 'min' : 'hr'].push(t);
+  const hrA = Math.atan2(...sets.hr.reduce((s, t) => [s[0] + Math.sin(t.a), s[1] + Math.cos(t.a)], [0, 0]));
+  const handGeo = (list, ang) => {
+    const a = new Float32Array(list.length * 9); let k = 0;
+    for (const t of list) for (let j = 0; j < 3; j++) { v.fromBufferAttribute(pos, t.i + j); a[k++] = v.x; a[k++] = v.y; a[k++] = v.z; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3));
+    if (ang != null) geo.rotateZ(Math.PI / 2 - ang);
+    geo.computeVertexNormals(); return geo;
+  };
+  face.add(new THREE.Mesh(handGeo(sets.hub), steel));
+  const minute = new THREE.Mesh(handGeo(sets.min, tip), steel), hour = new THREE.Mesh(handGeo(sets.hr, hrA), steel);
+  face.add(minute, hour);
+  if (glassP) {
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.1, depthWrite: false, clearcoat: 1 });
+    const m = new THREE.Mesh(glassP.geo, glass); m.renderOrder = 2; face.add(m);
+  }
+  // a small warm environment so the gold has something to reflect: firelight below, dark sky above
+  const envS = new THREE.Scene(); envS.background = new THREE.Color(0x07080d);
+  const glow = (col, x, y, z, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envS.add(m); };
+  glow(new THREE.Color(4, 1.6, 0.5), 0, -2, -4, 4); glow(new THREE.Color(1.2, 0.5, 0.2), -4, -1, 2, 3); glow(new THREE.Color(0.25, 0.3, 0.45), 0, 5, 0, 6); glow(new THREE.Color(0.6, 0.45, 0.35), 3, 1, 4, 2);
+  const pm = new THREE.PMREMGenerator(renderer); watchScene.environment = pm.fromScene(envS, 0.04).texture; pm.dispose();
+  g.visible = false; watchScene.add(g);
+  return { g, face, minute, hour };
+}
+const WATCH_DIAL = 0; // angle of XII on the dial texture, clockwise from up
+function setWatch(on, quiet) {
+  state.watch = on;
+  const b = $('bWatch'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on);
+  if (!quiet && !WATCH) toast('The pocket watch didn\u2019t load.');
+  if (!quiet && ctx) sfx.watch?.(on);
+}
+function drawWatch(t, dt) {
+  if (!WATCH) return;
+  watchP = state.watch ? Math.min(1, watchP + dt / 0.9) : Math.max(0, watchP - dt / 0.7);
+  WATCH.g.visible = watchP > 0;
+  if (!WATCH.g.visible) return;
+  const d = new Date(), sec = d.getSeconds() + d.getMilliseconds() / 1000, min = d.getMinutes() + sec / 60, hr = (d.getHours() % 12) + min / 60;
+  WATCH.minute.rotation.z = -(min / 60) * Math.PI * 2 - WATCH_DIAL;
+  WATCH.hour.rotation.z = -(hr / 12) * Math.PI * 2 - WATCH_DIAL;
+  // in the corner, the size of about a quarter of the screen's height, held a little tilted and never quite still
+  const asp = innerWidth / innerHeight, D = 10, h = D * Math.tan(THREE.MathUtils.degToRad(watchCam.fov / 2));
+  const s = Math.min(h * 0.27, asp * h * 0.3), e = watchP * watchP * (3 - 2 * watchP), m = h * 0.06;
+  watchCam.aspect = asp; watchCam.updateProjectionMatrix();
+  WATCH.g.scale.setScalar(s);
+  WATCH.g.position.set(asp * h - m - s * 1.05, -h + m + s * 1.05 - (1 - e) * (2 * h * 0.62), -D);
+  WATCH.g.rotation.set(-0.12 + Math.sin(t * 0.37) * 0.025 + (1 - e) * 0.6, -0.32 + Math.sin(t * 0.23 + 1) * 0.03, 0.08 + Math.sin(t * 0.31 + 2) * 0.02 + (1 - e) * 0.4);
+  // lit by the fire (from the left-front, flickering with it) and by the sky
+  const flick = 0.85 + 0.08 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 15.3 + 1);
+  watchKey.position.set(-h * 1.2, -h * 0.6, -D + 6); watchKey.intensity = (4 + 10 * Math.min(fireVis, 1.2)) * flick;
+  watchFill.intensity = 0.12 + dayF * 0.45;
+  renderer.autoClear = false; renderer.clearDepth(); renderer.render(watchScene, watchCam); renderer.autoClear = true;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - lastFrame < 1000 / state.fps - 2) return;
@@ -2022,6 +2124,7 @@ function frame(now) {
   finalPass.uniforms.uHaze.value = tip.z < 1 && Math.abs(tip.x) < 1.6 ? clamp(fireVis, 0, 1.2) : 0;
   finalPass.uniforms.uTime.value = t;
   composer.render(dt);
+  drawWatch(t, dt);
 }
 
 /* ---------------- UI ---------------- */
@@ -2105,6 +2208,7 @@ let hidden = false;
 function setHidden(h) { hidden = h; $('ui').classList.toggle('idle', h); if (h) setPanel(false); }
 $('bHide').onclick = () => { setHidden(true); toast(TOUCH.matches ? 'Controls hidden. Tap the scene to bring them back.' : 'Controls hidden. Move the mouse or press H to bring them back.'); };
 $('bCenter').onclick = () => { look.yaw = look.pitch = 0; };
+$('bWatch').onclick = () => setWatch(!state.watch);
 // screen: full screen (where the browser allows it) and a wake lock so a phone or tablet can sit on a stand
 const fsEl = document.documentElement;
 const fsOK = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
@@ -2176,6 +2280,7 @@ addEventListener('keydown', e => {
   else if (k === 'h') { if (!hidden) { setHidden(true); } else wake(); }
   else if (['1', '2', '3'].includes(k)) setSeat(+k - 1);
   else if (k === 't') smallTalk();
+  else if (k === 'w') setWatch(!state.watch);
 });
 // look around: drag with mouse or one finger. On touch, a tap on the scene closes the settings sheet or
 // hides/shows the controls, and a double tap recenters the view.
@@ -2230,8 +2335,10 @@ window.__campfire = { THREE, scene, camera, SEATS, seatCur, state, look, get cam
   loadProps().catch(e => { console.warn('Props unavailable', e); return null; }).then(() => null),
   loadCowboy().catch(e => { console.warn('Cowboy model unavailable', e); return null; }),
   loadGuitar().catch(e => { console.warn('Guitar model unavailable', e); return null; }),
-  loadTrees().catch(e => { console.warn('Tree models unavailable', e); return null; })
-]).then(r => r.slice(1));
+  loadTrees().catch(e => { console.warn('Tree models unavailable', e); return null; }),
+  loadWatch().then(w => { WATCH = w; }).catch(e => console.warn('Pocket watch unavailable', e))
+]).then(r => r.slice(1, 4));
+setWatch(state.watch, true);
 buildRing(); buildFireLogs(); applyShadows(fireGroup);
 buildCamp(state.camp);
 applySky(); resize(); paintSegs(); updateUI(); talkStatus();
